@@ -1,0 +1,12 @@
+usage: fastDeviceTest conditions [-h] [--device DEVICE] [--rebuild-runner]
+                                 [--app APP]
+                                 {status,off}
+
+positional arguments:
+  {status,off}
+
+options:
+  -h, --help        show this help message and exit
+  --device DEVICE
+  --rebuild-runner
+  --app APP         Bundle id to bring back after switching conditions off

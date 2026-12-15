@@ -1,0 +1,9 @@
+usage: fastCarPlayTest doctor [-h] --target {sim,hardware} [--udid UDID]
+                              [--device DEVICE] [--display DISPLAY]
+
+options:
+  -h, --help            show this help message and exit
+  --target {sim,hardware}
+  --udid UDID
+  --device DEVICE
+  --display DISPLAY     Expected display: widescreen, standard, hd, or WxH@S

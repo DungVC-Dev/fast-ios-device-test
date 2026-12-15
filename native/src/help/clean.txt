@@ -1,0 +1,38 @@
+usage: fastUIClean [-h] [--yes] [--project PROJECT] [--maps]
+                   [--scope {all,current,others}] [--task TASK]
+                   [--max-dd-gb N]
+
+Clear the caches and build output fastSimulatorTest / fastDeviceTest leave on the Mac (the tool
+itself stays installed; `install.sh --uninstall` removes it).
+
+    fastUIClean                      list what would go, with sizes (nothing is deleted)
+    fastUIClean --yes                delete it
+    fastUIClean --project <root>     also that project's runs and test builds (build/fast-ui,
+                                     build/fast-ui-dd, build/fast-device-tests)
+    fastUIClean --maps --yes         also the screen maps (~/Library/Caches/fast-ui-map)
+    fastUIClean --max-dd-gb 20       list stale/LRU shared DerivedData above a 20 GB cap
+    fastUIClean --max-dd-gb 20 --yes delete those shared DerivedData repo caches
+    fastUIClean --project <root> --scope current [--task <name>] --yes
+                                     only the runs of the current task (default: the latest run's)
+    fastUIClean --project <root> --scope others --yes
+                                     the runs of every task but the current one; builds stay
+
+A task is a flow: its runs sit in build/fast-ui/<task>/ (Simulator) and build/fast-device/<task>/
+(iPhone); `home@dark` counts as `home`. Run in a terminal without --scope to pick from a menu.
+
+Evidence filed on the Desktop is never touched. A simulator lock a running flow holds, and the
+iPhone runner's cache while a runner is serving, are skipped and named.
+
+options:
+  -h, --help            show this help message and exit
+  --yes                 Delete; without it only list
+  --project PROJECT     Project root whose build/fast-ui and build/fast-
+                        device-tests go too
+  --maps                Also the screen maps fastUIMap prints
+  --scope {all,current,others}
+                        all (default): everything; current: the current task's
+                        runs; others: every other task's runs
+  --task TASK           The current task (flow name); default: the task of the
+                        latest run
+  --max-dd-gb N         Trim least-recently-used shared repo DerivedData until
+                        it is at most N GB

@@ -1,0 +1,39 @@
+usage: fastDeviceTest [-h] [--device DEVICE] [--install INSTALL]
+                      [--rebuild-runner] [--one-shot]
+                      [--appearance {light,dark}]
+                      [--content-size {extra-small,small,medium,large,extra-large,extra-extra-large,extra-extra-extra-large,accessibility-medium,accessibility-large,accessibility-extra-large,accessibility-extra-extra-large,accessibility-extra-extra-extra-large}]
+                      [--artifacts-root ARTIFACTS_ROOT] [--record]
+                      [--session SESSION] [--before] [--app-log] [--json]
+                      flow
+
+Run a JSON UI flow on a physical iPhone via XCUITest. Subcommands: serve |
+stop | status | check | do '<action json>' | log start|wait|assert|assert-
+absent|mark|show|stop | conditions status|off.
+
+positional arguments:
+  flow
+
+options:
+  -h, --help            show this help message and exit
+  --device DEVICE       UDID or name; required when several iPhones are
+                        connected
+  --install INSTALL     Install this .app on the device before the run
+  --rebuild-runner      Rebuild and re-sign the cached runner
+  --one-shot            Do not start the persistent runner: without one
+                        running, the flow runs through one xcodebuild test (a
+                        running runner is still used)
+  --appearance {light,dark}
+  --content-size {extra-small,small,medium,large,extra-large,extra-extra-large,extra-extra-extra-large,accessibility-medium,accessibility-large,accessibility-extra-large,accessibility-extra-extra-large,accessibility-extra-extra-extra-large}
+  --artifacts-root ARTIFACTS_ROOT
+  --record              Keep XCTest's screen recording (one-shot runs only); a
+                        PASS keeps <artifacts-
+                        root>/<task>/final[-<session>].mp4 at review quality
+  --session SESSION     Group this run under a session; fastUIReport and
+                        fastUIReview collate by it
+  --before              This run shows the bug (e.g. on the base build): a
+                        failure at the outcome step is filed as the case's
+                        before shot (env FAST_EVIDENCE=0 files nothing)
+  --app-log             Launch the app with its console attached and keep its
+                        log as <artifacts>/app.log; implied by the flow's
+                        expect_log / expect_no_log
+  --json

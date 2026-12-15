@@ -1,0 +1,49 @@
+usage: fastSimulatorTest [-h] [--reuse-app] [--build-only] [--record]
+                         [--artifacts-root ARTIFACTS_ROOT] [--session SESSION]
+                         [--keep-state] [--appearance {dark,light}]
+                         [--content-size {extra-small,small,medium,large,extra-large,extra-extra-large,extra-extra-extra-large,accessibility-medium,accessibility-large,accessibility-extra-large,accessibility-extra-extra-large,accessibility-extra-extra-extra-large}]
+                         [--duo-pose {closed,open,book,tabletop}]
+                         [--duo-orientation {portrait,landscape}] [--before]
+                         [--app-log] [--json] [--artifacts ARTIFACTS]
+                         flow
+
+Run a compact JSON-driven iOS Simulator UI flow.
+
+positional arguments:
+  flow                  Path to a fastUITest JSON file
+
+options:
+  -h, --help            show this help message and exit
+  --reuse-app           Skip source freshness checks
+  --build-only          Build/refresh the cached app and exit without
+                        installing or running actions
+  --record              Record the simulator screen; a PASS keeps <artifacts-
+                        root>/<task>/final[-<session>].mp4
+  --artifacts-root ARTIFACTS_ROOT
+                        Where runs, screenshots and videos go (default
+                        <project_root>/build/fast-ui; env FAST_UI_ROOT)
+  --session SESSION     Group this run under a fan-out session;
+                        fast_ui_report.py collates by it
+  --keep-state          Leave the seeded setup.preferences in place after the
+                        run (default: remove them)
+  --appearance {dark,light}
+                        Run as a matrix variant in this appearance (overrides
+                        setup.appearance; task name gets @<value>)
+  --content-size {extra-small,small,medium,large,extra-large,extra-extra-large,extra-extra-extra-large,accessibility-medium,accessibility-large,accessibility-extra-large,accessibility-extra-extra-large,accessibility-extra-extra-extra-large}
+                        Run as a Dynamic Type variant (overrides
+                        setup.content_size; task name gets @<short size>)
+  --duo-pose {closed,open,book,tabletop}
+                        Set an iPhone Duo pose before launch; task name gets
+                        @duo-<pose>
+  --duo-orientation {portrait,landscape}
+                        Orientation for --duo-pose (default depends on pose);
+                        non-default joins its task suffix
+  --before              This run shows the bug (e.g. on the base build): a
+                        failure at the outcome step is filed as the case's
+                        before shot (env FAST_EVIDENCE=0 files nothing)
+  --app-log             Keep the app's console (stdout/stderr) as
+                        <artifacts>/app.log, for example its analytics log
+                        lines; covers every launch of app.bundle_id in the run
+  --json                Print the complete result JSON
+  --artifacts ARTIFACTS
+                        Override the artifact directory

@@ -1,0 +1,15 @@
+usage: fastUIReport [-h] --root ROOT [--session SESSION] [--since SINCE]
+                    [--json]
+
+Collate fastUITest runs into one flow × simulator table (appearance / Dynamic Type variants
+run with --appearance / --content-size appear as their own `flow@dark@xxl` rows).
+
+    fast_ui_report.py --root <project>/build/fast-ui --session <name>
+    fast_ui_report.py --root <project>/build/fast-ui --since 20260908-140000
+
+options:
+  -h, --help         show this help message and exit
+  --root ROOT        <project>/build/fast-ui
+  --session SESSION  Only runs tagged with this --session
+  --since SINCE      Only runs at/after YYYYmmdd-HHMMSS
+  --json

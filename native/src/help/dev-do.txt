@@ -1,0 +1,30 @@
+usage: fastDeviceTest do [-h] [--device DEVICE] [--rebuild-runner] [--app APP]
+                         [--out OUT] [--labels {all,changed,none}]
+                         [--idle-wait] [--prompt-labels PROMPT_LABELS]
+                         action
+
+positional arguments:
+  action                One action as JSON, e.g.
+                        '{"type":"tap_label","label":"Continue"}', or a JSON
+                        array of actions run in one request (stops at the
+                        first failure)
+
+options:
+  -h, --help            show this help message and exit
+  --device DEVICE
+  --rebuild-runner
+  --app APP             Bundle id to drive from this (or the first) action on
+  --out OUT             Where screenshots and dumps go (default: a per-iPhone
+                        folder in the cache, never the project)
+  --labels {all,changed,none}
+                        Print every visible label (default), only labels that
+                        appeared or went away since the previous do on this
+                        iPhone, or none
+  --idle-wait           Use XCUITest's wait-for-idle around each event; by
+                        default it is off and the runner waits for the layout
+                        to stop moving itself
+  --prompt-labels PROMPT_LABELS
+                        Prompt buttons this request may tap on its own:
+                        "Allow, Don’t Allow", or a JSON array with rules such
+                        as [{"title_contains":"track","tap":"Ask App Not to
+                        Track"}]. Without it the request taps no prompt

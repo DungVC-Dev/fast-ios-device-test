@@ -1,0 +1,15 @@
+usage: fastCarPlayTest [-h] {doctor,run} ...
+
+Drive one mixed phone + CarPlay JSON flow on Simulator or a USB iPhone. Phone
+actions are delegated to fast_ui / fast_device. The CarPlay surface is
+deliberately separate: Simulator.app is driven by one persistent baguette
+input process, while Apple's standalone CarPlay Simulator is captured and
+clicked as a macOS window.
+
+positional arguments:
+  {doctor,run}
+    doctor      Read-only CarPlay rig checks
+    run         Run one mixed phone + car flow
+
+options:
+  -h, --help    show this help message and exit

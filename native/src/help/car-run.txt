@@ -1,0 +1,17 @@
+usage: fastCarPlayTest run [-h] --target {sim,hardware} [--udid UDID]
+                           [--device DEVICE] [--record] [--display DISPLAY]
+                           [--artifacts-root ARTIFACTS_ROOT]
+                           flow
+
+positional arguments:
+  flow
+
+options:
+  -h, --help            show this help message and exit
+  --target {sim,hardware}
+  --udid UDID
+  --device DEVICE
+  --record              Record the standalone hardware CarPlay window;
+                        unsupported for sim
+  --display DISPLAY     One display: widescreen, standard, hd, or WxH@S
+  --artifacts-root ARTIFACTS_ROOT

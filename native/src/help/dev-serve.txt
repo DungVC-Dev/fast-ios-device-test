@@ -1,0 +1,8 @@
+usage: fastDeviceTest serve [-h] [--device DEVICE] [--rebuild-runner]
+                            [--install INSTALL]
+
+options:
+  -h, --help         show this help message and exit
+  --device DEVICE
+  --rebuild-runner
+  --install INSTALL  Install this .app on the device before the runner starts
