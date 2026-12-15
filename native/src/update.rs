@@ -38,8 +38,13 @@ fn env(name: &str) -> Option<String> {
 }
 
 /// `FAST_IOS_NO_UPDATE_CHECK=1` or `CI`: no network checks and no notices.
+/// Unit tests do not read them, so they pass on a CI machine too.
 pub fn switched_off() -> bool {
-    env("FAST_IOS_NO_UPDATE_CHECK").is_some() || env("CI").is_some()
+    !cfg!(test) && off_by(env("FAST_IOS_NO_UPDATE_CHECK"), env("CI"))
+}
+
+fn off_by(no_check: Option<String>, ci: Option<String>) -> bool {
+    no_check.is_some() || ci.is_some()
 }
 
 pub fn now() -> f64 {
@@ -502,6 +507,13 @@ pub(crate) mod tests {
 
     fn context(cache: &Path, current: &str) -> Context {
         Context { cache: cache.to_owned(), current: Some(current.into()), missing: (vec![], PathBuf::new()), refresh: Box::new(|| {}) }
+    }
+
+    #[test]
+    fn the_environment_switches_checks_off() {
+        assert!(off_by(Some("1".into()), None));
+        assert!(off_by(None, Some("true".into())));
+        assert!(!off_by(None, None));
     }
 
     #[test]
