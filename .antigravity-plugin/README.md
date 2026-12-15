@@ -18,7 +18,7 @@ shows other locally available Xcode skills).
 
 - macOS with Xcode 26 or 27
 - Xcode 27.1 for iPhone Duo
-- Python 3
+- The `fast-ios-device-test` program (`npx fast-ios-device-test` installs it prebuilt; no Python)
 - A development profile that includes the target iPhone for physical-device runs
 
 ## Quick Setup
