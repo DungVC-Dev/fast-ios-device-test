@@ -408,7 +408,11 @@ fn prune(map: &mut Value, now: i64) {
 
 pub fn map_dir() -> PathBuf {
     let own = std::env::var("FAST_UI_MAP_DIR").ok().filter(|v| !v.is_empty());
-    own.map_or_else(|| crate::cli::home().join("Library/Caches/fast-ui-map"), |v| crate::cli::expanded(&v))
+    // Unit tests that run a flow record a map too: never into the user's.
+    let home = if cfg!(test) { std::env::temp_dir().join("fast-ui-map-test") } else {
+        crate::cli::home().join("Library/Caches/fast-ui-map")
+    };
+    own.map_or(home, |v| crate::cli::expanded(&v))
 }
 
 fn map_path(dir: &Path, app: &str) -> PathBuf {
