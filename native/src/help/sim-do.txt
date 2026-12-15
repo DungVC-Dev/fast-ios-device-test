@@ -1,0 +1,21 @@
+usage: fastSimulatorTest do [-h] [--simulator SIMULATOR] [--app APP]
+                            [--out OUT] [--prompt-labels PROMPT_LABELS]
+                            action
+
+Run one action, or a JSON array of actions (stops at the first failure), on
+what the Simulator shows now.
+
+positional arguments:
+  action                JSON action or array, e.g.
+                        '{"type":"tap_label","label":"Continue"}'
+
+options:
+  -h, --help            show this help message and exit
+  --simulator SIMULATOR
+                        UDID (env FAST_SIMULATOR)
+  --app APP             Bundle id for launch/terminate and the screen map (env
+                        FAST_UI_APP)
+  --out OUT             Where screenshots and dumps go
+  --prompt-labels PROMPT_LABELS
+                        Prompt buttons this request may tap on its own, as for
+                        fastDeviceTest do

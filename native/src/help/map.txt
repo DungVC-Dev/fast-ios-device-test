@@ -1,0 +1,18 @@
+usage: fastUIMap [-h] [--find FIND] [--screen SCREEN] [--path-to PATH_TO]
+                 [app]
+
+Print what earlier fastSimulatorTest / fastDeviceTest runs saw of an app
+(~/Library/Caches/fast-ui-map). `fastUIMap clear <bundle id>|--all` deletes
+maps.
+
+positional arguments:
+  app                Bundle id; without it, list every map
+
+options:
+  -h, --help         show this help message and exit
+  --find FIND        Nodes whose label or id contains this text, with a
+                     selector and the path
+  --screen SCREEN    Every node of one screen key (s12)
+  --path-to PATH_TO  A guarded do request (each step with an expect) from an
+                     entry screen to the screen titled with this text, else
+                     the one showing it

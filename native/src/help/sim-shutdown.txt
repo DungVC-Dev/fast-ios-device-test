@@ -1,0 +1,10 @@
+usage: fastSimulatorTest shutdown [-h] [--simulator SIMULATOR] [--list]
+
+Shut down every booted simulator, or only the one given.
+
+options:
+  -h, --help            show this help message and exit
+  --simulator SIMULATOR
+                        UDID of the one simulator to shut down
+  --list                Only list the booted simulators and the non-Apple apps
+                        running on them

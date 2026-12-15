@@ -1,0 +1,39 @@
+usage: fastEvidenceSheet [-h] [--folder PROJECT_ROOT] [spec]
+
+Build one captioned evidence sheet (a PR attachment) from flow screenshots.
+
+    fastEvidenceSheet <spec.json>
+
+    {
+      "title": "PRJ-12 · Paywall gating (Staging, iPhone iOS 26.6)",
+      "root": "/abs/MyApp/build/evidence-prj-12/device",
+      "out": "/abs/MyApp/build/evidence-prj-12/pr/gating.jpg",
+      "cells": [
+        {"task": "gating-prod", "shot": "1-paywall", "label": "G1 · Production", "caption": "paywall on reopen"},
+        {"task": "gating-off", "shot": "main", "label": "G2 · Off", "caption": "reopen: false →\nno paywall"},
+        {"image": "/abs/before.png", "label": "Before", "caption": "the bug"}
+      ]
+    }
+
+`root` is the --artifacts-root the flows ran with. A `task` cell takes `<shot>.png` from that
+task's latest PASSING run (pin one with `"run": "<run folder name>"`); an `image` cell takes
+any file. Relative paths resolve against the spec file. `out` ending in `.jpg` (the default)
+writes review quality (JPEG 80, ~250 KB for seven phone shots); `.png` keeps it lossless.
+Optional: `columns` (cells per row, default 7) and `cell_width` (px, default 360).
+
+Every cell is checked before anything is drawn, so one run reports every missing shot.
+
+    fastEvidenceSheet --folder <project root>
+
+prints the evidence folder flow runs of that checkout are filed into, and creates its
+`source/flows/`, where the ticket's flows are kept.
+
+positional arguments:
+  spec                  sheet spec JSON (see above)
+
+options:
+  -h, --help            show this help message and exit
+  --folder PROJECT_ROOT
+                        Print (and create) the evidence folder of this
+                        checkout's ticket and its source/flows/, where the
+                        ticket's flows are kept

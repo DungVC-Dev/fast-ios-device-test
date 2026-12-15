@@ -1,0 +1,26 @@
+usage: fastUIReview [-h] [--root ROOT] [--session SESSION] [--out OUT]
+                    [--interval INTERVAL]
+                    [--change-threshold CHANGE_THRESHOLD] [--columns COLUMNS]
+                    [--combined COMBINED] [--manifest MANIFEST]
+                    [--title-seconds TITLE_SECONDS] [--tolerance TOLERANCE]
+
+Build contact sheets from recorded fastUITest runs.
+
+options:
+  -h, --help            show this help message and exit
+  --root ROOT           artifacts root (the --artifacts-root of the runs)
+  --session SESSION
+  --out OUT             where to write the sheets (default
+                        <root>/review-<session>)
+  --interval INTERVAL   seconds between grid frames
+  --change-threshold CHANGE_THRESHOLD
+                        drop an interval frame when fewer than this share of
+                        pixels changed; 0 keeps all
+  --columns COLUMNS
+  --combined COMBINED   a concatenated video to verify against --manifest
+  --manifest MANIFEST   JSON list of {path, title, subtitle} the video was
+                        built from
+  --title-seconds TITLE_SECONDS
+                        length of each title card in the combined video
+  --tolerance TOLERANCE
+                        allowed drift between manifest timeline and file

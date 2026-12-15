@@ -1,0 +1,14 @@
+usage: fast_ui.py labels [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
+                         [--no-verify]
+                         [target]
+
+positional arguments:
+  target           start/save: flow path; do: action JSON
+
+options:
+  -h, --help       show this help message and exit
+  --udid UDID      Pick the session of this simulator (default: the last one
+                   started)
+  --reuse-app      start: skip the freshness check
+  --settle SETTLE  do/labels: settle up to N s before listing
+  --no-verify      save: write the flow without running it

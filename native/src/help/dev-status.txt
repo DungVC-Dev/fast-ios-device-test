@@ -1,0 +1,6 @@
+usage: fastDeviceTest status [-h] [--device DEVICE] [--rebuild-runner]
+
+options:
+  -h, --help        show this help message and exit
+  --device DEVICE
+  --rebuild-runner

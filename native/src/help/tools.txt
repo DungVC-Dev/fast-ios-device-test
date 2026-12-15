@@ -1,0 +1,14 @@
+usage: fast-ios-device-test tools [-h] [--root ROOT] [--no-install] [--force]
+                                  {install,update} [{axe,baguette,all}]
+
+Install or update the project-managed tools pinned in vendor/tools.json.
+
+positional arguments:
+  {install,update}
+  {axe,baguette,all}
+
+options:
+  -h, --help          show this help message and exit
+  --root ROOT
+  --no-install        Update repo pins without installing locally
+  --force             Reinstall even when the current pin is healthy

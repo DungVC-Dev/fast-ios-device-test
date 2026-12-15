@@ -1,0 +1,17 @@
+usage: fastDeviceTest log [-h] [--device DEVICE] [--rebuild-runner]
+                          [--app APP] [--timeout TIMEOUT] [--lines LINES]
+                          {start,wait,assert,assert-absent,mark,show,stop}
+                          [pattern]
+
+positional arguments:
+  {start,wait,assert,assert-absent,mark,show,stop}
+  pattern               Regex for wait / assert / assert-absent; show filters
+                        by it
+
+options:
+  -h, --help            show this help message and exit
+  --device DEVICE
+  --rebuild-runner
+  --app APP             Bundle id to launch with its console (log start)
+  --timeout TIMEOUT     Seconds log wait waits (default 60)
+  --lines LINES         Lines log show prints (default 20)
