@@ -3,6 +3,7 @@
 //! fastUIClean, fastUIReport); `fast-ios-device-test <launcher> args…` does the same, and
 //! `fast-ios-device-test tools install|update [axe|baguette|all] [--root <dir>]` manages the pinned tools.
 
+mod argv;
 mod auto_update;
 mod carplay;
 mod clean;
@@ -11,6 +12,7 @@ mod evidence;
 mod guard;
 mod media;
 mod options;
+mod package;
 mod pyjson;
 mod report;
 mod review;
@@ -20,6 +22,8 @@ mod simulator;
 mod tools;
 mod uimap;
 mod update;
+mod unit_test;
+mod xcode_skills;
 
 pub type Result<T> = std::result::Result<T, String>;
 
@@ -27,7 +31,10 @@ const USAGE: &str = "usage: fast-ios-device-test <launcher> [args…]
 launchers: fastSimulatorTest fastUITest fastDeviceTest fastCarPlayTest fastUIReview fastUIMap fastEvidenceSheet fastUIClean fastUIReport
        fast-ios-device-test tools install|update [axe|baguette|all] [--root <dir>] [--no-install] [--force]
        fast-ios-device-test update-check --status [root] | --refresh | --tool-status <axe|baguette> <tools.json> <binary>
-       fast-ios-device-test auto-update on [root] | off | status | --run [root]";
+       fast-ios-device-test auto-update on [root] | off | status | --run [root]
+       fast-ios-device-test xcode-skills [--list|--skill <name>|--docs liquid-glass] [--remove] [--destination <dir>]…
+       fast-ios-device-test package-marketplaces [--out-dir <dir>]
+       fast-ios-device-test fastUnitTest <scope…> [options] (experimental)";
 
 type Engine = fn(&[String]) -> Result<i32>;
 
@@ -45,6 +52,9 @@ fn engine(name: &str) -> Option<Engine> {
         "tools" => tools::main,
         "update-check" => update::main,
         "auto-update" => auto_update::main,
+        "xcode-skills" => xcode_skills::main,
+        "package-marketplaces" => package::main,
+        "fastUnitTest" => unit_test::main,
         _ => return None,
     })
 }
