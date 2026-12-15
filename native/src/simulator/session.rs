@@ -198,7 +198,7 @@ pub(crate) fn main(args: &[String]) -> Result<i32> {
     let all = sim.wait_any(6.0, &prompts, if settle > 0.0 { REUSE } else { 0.0 })?;
     let mut extra = String::new();
     if let Some(Value::Object(mut result)) = result.filter(proc::truthy) {
-        result.remove("labels");
+        result.shift_remove("labels");
         extra = format!(" result={}", proc::ascii(&proc::dumps(&Value::Object(result))));
     }
     print_screen(&all, &format!("OK steps={} engine={:.2}s{extra}", count(&session), started.elapsed().as_secs_f64()));

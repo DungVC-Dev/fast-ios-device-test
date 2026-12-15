@@ -795,7 +795,7 @@ impl Flow {
             self.video = kept;
             match &self.video {
                 Some(video) => payload["video"] = json!(video),
-                None => drop(payload.as_object_mut().and_then(|p| p.remove("video"))),
+                None => drop(payload.as_object_mut().and_then(|p| p.shift_remove("video"))),
             }
         }
         self.write(payload)?;
@@ -989,7 +989,7 @@ mod tests {
             flow(&[path]).unwrap_err()
         };
         assert_eq!(wrong(&|v| v["version"] = json!(2)), "flow version must be 1");
-        assert_eq!(wrong(&|v| drop(v.as_object_mut().unwrap().remove("app"))), "missing 'app' in flow");
+        assert_eq!(wrong(&|v| drop(v.as_object_mut().unwrap().shift_remove("app"))), "missing 'app' in flow");
         assert_eq!(
             wrong(&|v| v["setup"] = json!({"fresh_install": true})),
             "prebuilt app without app_path cannot be fresh-installed"
