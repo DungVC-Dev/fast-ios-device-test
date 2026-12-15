@@ -283,8 +283,13 @@ fn gap(details: &Value) -> Option<String> {
     readiness(details).into_iter().find(|r| !r.ok).map(|r| format!("{}: {}", r.problem, r.fix))
 }
 
-/// Fails before anything slow when the iPhone is not ready.
+/// [`preflight_checks`]; its failure is the command's only output line (no update notice after it).
 pub(crate) fn preflight_device(device: &mut Device) -> Result<()> {
+    preflight_checks(device).inspect_err(|_| crate::update::quiet())
+}
+
+/// Fails before anything slow when the iPhone is not ready.
+fn preflight_checks(device: &mut Device) -> Result<()> {
     let details = readiness_details(&cache(), device)
         .map_err(|e| format!("device details unavailable: keep the iPhone unlocked and connected ({e})"))?;
     if let Some(gap) = gap(&details) {

@@ -3,6 +3,7 @@
 //! fastUIClean, fastUIReport); `fast-ios-device-test <launcher> args…` does the same, and
 //! `fast-ios-device-test tools install|update [axe|baguette|all] [--root <dir>]` manages the pinned tools.
 
+mod auto_update;
 mod carplay;
 mod clean;
 mod cli;
@@ -18,12 +19,15 @@ mod screen;
 mod simulator;
 mod tools;
 mod uimap;
+mod update;
 
 pub type Result<T> = std::result::Result<T, String>;
 
 const USAGE: &str = "usage: fast-ios-device-test <launcher> [args…]
 launchers: fastSimulatorTest fastUITest fastDeviceTest fastCarPlayTest fastUIReview fastUIMap fastEvidenceSheet fastUIClean fastUIReport
-       fast-ios-device-test tools install|update [axe|baguette|all] [--root <dir>] [--no-install] [--force]";
+       fast-ios-device-test tools install|update [axe|baguette|all] [--root <dir>] [--no-install] [--force]
+       fast-ios-device-test update-check --status [root] | --refresh | --tool-status <axe|baguette> <tools.json> <binary>
+       fast-ios-device-test auto-update on [root] | off | status | --run [root]";
 
 type Engine = fn(&[String]) -> Result<i32>;
 
@@ -39,6 +43,8 @@ fn engine(name: &str) -> Option<Engine> {
         "fastUIClean" => clean::main,
         "fastUIReport" => report::main,
         "tools" => tools::main,
+        "update-check" => update::main,
+        "auto-update" => auto_update::main,
         _ => return None,
     })
 }
@@ -58,10 +64,17 @@ fn main() {
     };
     let launcher = if engine(&called).is_some() { called.clone() } else { args[1].clone() };
     cli::set_launcher(&launcher);
+    // A test run holds the shared runtime lock, so the daily updater never replaces files under it.
+    let engine_run = matches!(launcher.as_str(), "fastSimulatorTest" | "fastUITest" | "fastDeviceTest" | "fastCarPlayTest");
+    let lock = engine_run.then(update::runtime_lock);
     let code = run(rest).unwrap_or_else(|e| {
         eprintln!("FAIL error={e}");
         1
     });
+    if matches!(launcher.as_str(), "fastSimulatorTest" | "fastUITest" | "fastDeviceTest") && !update::is_quiet() {
+        update::print_notice();
+    }
+    drop(lock);
     std::process::exit(code);
 }
 
