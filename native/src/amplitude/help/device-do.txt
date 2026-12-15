@@ -1,0 +1,13 @@
+usage: fast-ios-device-test amplitude device do [-h] [--device DEVICE] [--rebuild-runner] [--app APP]
+                                                [--out OUT]
+                                                action
+
+positional arguments:
+  action            One action as JSON, e.g. '{"type":"tap_label","label":"Continue"}'
+
+options:
+  -h, --help        show this help message and exit
+  --device DEVICE
+  --rebuild-runner
+  --app APP         Bundle id to drive from this action on
+  --out OUT         Where screenshots go

@@ -17,7 +17,7 @@ same session could edit the shared taxonomy or charts by mistake. Do not:
 Allowed tools (read only):
 
 - `get_amplitude_context` — projects the account can see; pick the one whose API key matches the
-  build (`scripts/amplitude_key.py` prints the key prefix).
+  build (`fast-ios-device-test amplitude key` prints the key prefix).
 - `get_amp_user_data` — a device's event timeline (`deviceId` + `include: "timeline"`,
   `includeEventProperties: true`): confirm each locally captured event arrived, with its properties.
 - `get_amp_taxonomy`, `search_amp_data_taxonomy` — the tracking plan straight from Amplitude

@@ -1,0 +1,17 @@
+usage: fast-ios-device-test amplitude match [-h] [--expect EXPECT] [--out OUT] events logs [logs ...]
+
+Match captured analytics log lines against the tracking plan and print a compact verdict table.
+Input: events.json (`amplitude plan`), or `-` to only list what fired, one or more run folders or
+logs, and optionally an expectations file listing the events each journey must fire. A run folder
+is searched for console.log (this tool's runs) and app.log (fastSimulatorTest / fastDeviceTest
+`--app-log`). The model reads only the summary and the non-PASS rows; payloads and screenshots
+stay on disk as evidence.
+
+positional arguments:
+  events           events.json, or - to list the fired events without a plan
+  logs             run folders, console.log or app.log files
+
+options:
+  -h, --help       show this help message and exit
+  --expect EXPECT  JSON: [{"event": "...", "params": {...}, "once": true}]
+  --out OUT        default: tracking-report.md

@@ -3,6 +3,7 @@
 //! fastUIClean, fastUIReport); `fast-ios-device-test <launcher> args…` does the same, and
 //! `fast-ios-device-test tools install|update [axe|baguette|all] [--root <dir>]` manages the pinned tools.
 
+mod amplitude;
 mod argv;
 mod auto_update;
 mod carplay;
@@ -34,7 +35,8 @@ launchers: fastSimulatorTest fastUITest fastDeviceTest fastCarPlayTest fastUIRev
        fast-ios-device-test auto-update on [root] | off | status | --run [root]
        fast-ios-device-test xcode-skills [--list|--skill <name>|--docs liquid-glass] [--remove] [--destination <dir>]…
        fast-ios-device-test package-marketplaces [--out-dir <dir>]
-       fast-ios-device-test fastUnitTest <scope…> [options] (experimental)";
+       fast-ios-device-test fastUnitTest <scope…> [options] (experimental)
+       fast-ios-device-test amplitude plan|static|key|run|device|match [args…]   (/testAmplitude)";
 
 type Engine = fn(&[String]) -> Result<i32>;
 
@@ -55,6 +57,7 @@ fn engine(name: &str) -> Option<Engine> {
         "xcode-skills" => xcode_skills::main,
         "package-marketplaces" => package::main,
         "fastUnitTest" => unit_test::main,
+        "amplitude" => amplitude::main,
         _ => return None,
     })
 }

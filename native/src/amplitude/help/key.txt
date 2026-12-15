@@ -1,0 +1,13 @@
+usage: fast-ios-device-test amplitude key [-h] --project-root PROJECT_ROOT [--key-name KEY_NAME] app
+
+Print which Amplitude key a built app sends to, and refuse a production key. Reads
+AMPLITUDE_API_KEY from the .app's Info.plist (the value xcconfig baked in for that scheme) and
+compares it with every *Prod*.xcconfig in the project. Exit 2 = production key: do not run tests.
+
+positional arguments:
+  app                   built .app
+
+options:
+  -h, --help            show this help message and exit
+  --project-root PROJECT_ROOT
+  --key-name KEY_NAME   default: AMPLITUDE_API_KEY

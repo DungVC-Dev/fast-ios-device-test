@@ -1,0 +1,33 @@
+usage: fast-ios-device-test amplitude run [-h] [--reuse-app] [--build-only] [--record]
+                                          [--artifacts-root ARTIFACTS_ROOT] [--session SESSION]
+                                          [--keep-state] [--appearance {dark,light}]
+                                          [--content-size SIZE] [--json] [--artifacts ARTIFACTS]
+                                          flow
+
+Run a compact JSON-driven iOS Simulator UI flow.
+
+positional arguments:
+  flow                  Path to a flow JSON file
+
+options:
+  -h, --help            show this help message and exit
+  --reuse-app           Skip source freshness checks
+  --build-only          Build/refresh the cached app and exit without installing or running
+                        actions
+  --record              Record the simulator screen; a PASS keeps <artifacts-
+                        root>/<task>/final[-<session>].mp4
+  --artifacts-root ARTIFACTS_ROOT
+                        Where runs, screenshots and videos go (default <project_root>/build/fast-
+                        ui; env FAST_UI_ROOT)
+  --session SESSION     Group this run under a fan-out session (env FAST_UI_SESSION)
+  --keep-state          Leave the seeded setup.preferences in place after the run (default: remove
+                        them)
+  --appearance {dark,light}
+                        Run as a matrix variant in this appearance (overrides setup.appearance;
+                        task name gets @<value>)
+  --content-size {extra-small,small,medium,large,extra-large,extra-extra-large,extra-extra-extra-large,accessibility-medium,accessibility-large,accessibility-extra-large,accessibility-extra-extra-large,accessibility-extra-extra-extra-large}
+                        Run as a Dynamic Type variant (overrides setup.content_size; task name
+                        gets @<short size>)
+  --json                Print the complete result JSON
+  --artifacts ARTIFACTS
+                        Override the artifact directory

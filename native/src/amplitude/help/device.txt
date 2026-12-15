@@ -1,0 +1,23 @@
+usage: fast-ios-device-test amplitude device [-h] [--device DEVICE] [--install INSTALL]
+                                             [--rebuild-runner] [--serve]
+                                             [--appearance {light,dark}] [--content-size SIZE]
+                                             [--artifacts-root ARTIFACTS_ROOT] [--json]
+                                             flow
+
+Run a JSON UI flow on a physical iPhone via XCUITest. Subcommands: serve | stop | status | do
+'<action json>'.
+
+positional arguments:
+  flow
+
+options:
+  -h, --help            show this help message and exit
+  --device DEVICE       UDID or name; required when several iPhones are connected
+  --install INSTALL     Install this .app on the device before the run
+  --rebuild-runner      Rebuild and re-sign the cached runner
+  --serve               Start the persistent runner if it is not running
+  --appearance {light,dark}
+  --content-size {extra-small,small,medium,large,extra-large,extra-extra-large,extra-extra-extra-large,accessibility-medium,accessibility-large,accessibility-extra-large,accessibility-extra-extra-large,accessibility-extra-extra-extra-large}
+  --artifacts-root ARTIFACTS_ROOT
+                        default: env AMP_DEVICE_ROOT, else <project_root>/build/fast-device
+  --json
