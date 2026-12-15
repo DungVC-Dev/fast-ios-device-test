@@ -236,7 +236,9 @@ fn extracted(s: &Spec, archive: &Path, to: &Path) -> Result<PathBuf> {
 }
 
 fn binary_version(binary: &Path) -> Option<String> {
-    let out = run_for(Command::new(binary).arg("--version"), Duration::from_secs(15)).ok().filter(|o| o.status.success())?;
+    // A busy Mac can be slow to start a binary: one more try with longer.
+    let run = |secs| run_for(Command::new(binary).arg("--version"), Duration::from_secs(secs)).ok().filter(|o| o.status.success());
+    let out = run(15).or_else(|| run(30))?;
     let said = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     Regex::new(r"\d+(?:\.\d+)+").ok()?.find(&said).map(|m| m.as_str().to_owned())
 }

@@ -23,7 +23,7 @@ options:
                         Where runs, screenshots and videos go (default
                         <project_root>/build/fast-ui; env FAST_UI_ROOT)
   --session SESSION     Group this run under a fan-out session;
-                        fast_ui_report.py collates by it
+                        fastUIReport collates by it
   --keep-state          Leave the seeded setup.preferences in place after the
                         run (default: remove them)
   --appearance {dark,light}
