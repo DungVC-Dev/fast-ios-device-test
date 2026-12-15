@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.4.0 — 2026-12-15
 
 - **No Python needed any more.** Every launcher (`fastSimulatorTest`, `fastUITest`,
   `fastDeviceTest`, `fastCarPlayTest`, `fastUIReview`, `fastUIMap`, `fastEvidenceSheet`,
