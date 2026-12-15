@@ -240,6 +240,10 @@ PASS task=login device=My iPhone mode=server total=<seconds>s artifacts=<file-ur
 Run by hand: `fastDeviceTest flow.json --device <name-or-udid> [--install <app>] [--record] [--session <name>]`.
 </details>
 
+The runner stops after 5 idle minutes. `fastDeviceTest serve --never-stop` (or
+`FAST_DEVICE_NEVER_STOP=1`) keeps it serving and the iPhone's screen on until `fastDeviceTest stop`,
+without touching the screen or changing a setting.
+
 ### iPhone Duo
 
 ```text

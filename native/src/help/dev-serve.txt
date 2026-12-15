@@ -1,8 +1,11 @@
 usage: fastDeviceTest serve [-h] [--device DEVICE] [--rebuild-runner]
-                            [--install INSTALL]
+                            [--install INSTALL] [--never-stop]
 
 options:
   -h, --help         show this help message and exit
   --device DEVICE
   --rebuild-runner
   --install INSTALL  Install this .app on the device before the runner starts
+  --never-stop       Keep the runner serving and the iPhone's screen on until
+                     `fastDeviceTest stop` (env FAST_DEVICE_NEVER_STOP=1 does
+                     the same for any command that starts the runner)

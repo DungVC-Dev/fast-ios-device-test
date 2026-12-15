@@ -501,6 +501,7 @@ iPhone (required when several are connected).
 ```bash
 fastDeviceTest flow.json --device "My iPhone"          # one-shot, ~14 s
 fastDeviceTest serve --device "My iPhone"              # keep a runner alive, ~5 s
+fastDeviceTest serve --never-stop --device <d>         # no idle-out, screen kept on, until stop
 fastDeviceTest flow.json --device "My iPhone"          # via the runner, ~5 s
 fastDeviceTest do '{"type":"tap_label","label":"Continue"}' --device <d>   # ~1 s
 fastDeviceTest do '{"type":"screenshot","name":"now"}' --device <d> --out <dir>
@@ -753,6 +754,7 @@ the next run on that simulator, and `fastUIClean` lists it.
 - `FAST_DEVICE_PROFILE`: provisioning profile UUID or path for the device runner.
 - `FAST_DEVICE_DEVELOPER_DIR`: Xcode to build/run the device runner with.
 - `FAST_DEVICE_PORT` / `FAST_DEVICE_IDLE`: runner port (8765) and idle timeout in seconds (300).
+- `FAST_DEVICE_NEVER_STOP=1`: a runner this command starts acts as `serve --never-stop`.
 - `FAST_GUARD_WORDS` / `FAST_GUARD_SINGLE=1`: more destructive words; check one-action `do`
   requests too (the `ui-explorer` subagent sets it).
 - `FAST_DEVICE_CACHE`: runner cache root.
