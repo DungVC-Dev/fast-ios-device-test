@@ -402,7 +402,7 @@ accessibility tree, so no label can dismiss it, and it swallows the next tap whi
 selectors. If a declared modal appears instead of success, the runner dismisses
 it, resolves the original anchor/target again, retries once, and requires the
 success selector. This keeps paywalls and other gates in flow data rather than
-feature-specific Python.
+feature-specific engine code.
 
 Scalar preferences support booleans, numbers, and strings; `null` removes the key before
 launch (`{"seenChristmasPopupVersion": null}` shows a once-only popup again). On a kept install
