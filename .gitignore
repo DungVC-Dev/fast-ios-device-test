@@ -1,3 +1,6 @@
 __pycache__/
 .DS_Store
 build/
+# Built by install.sh / cargo; the npm package and release zip ship it prebuilt.
+/bin/fast-ios-device-test
+/native/target/

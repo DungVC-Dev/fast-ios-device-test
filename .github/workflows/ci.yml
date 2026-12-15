@@ -46,20 +46,18 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - name: Install optional image-test dependency
-        run: python3 -m pip install pillow
-      - name: Run every Python and Swift logic test
+      - name: Run every Rust, shell and Swift logic test
         run: |
           command -v swiftc
           swiftc --version
-          cd scripts
-          python3 -m unittest discover -p 'test_*.py'
+          cargo --version
+          cargo test --locked --manifest-path native/Cargo.toml
+      - name: Lint the Rust (advisory)
+        continue-on-error: true
+        run: cargo clippy --locked --manifest-path native/Cargo.toml --all-targets
       - name: Check shell syntax and warnings
         run: |
           bash -n install.sh release.sh make-zip.sh
@@ -68,23 +66,26 @@ jobs:
           else
             echo "shellcheck unavailable; skipped"
           fi
+      - name: Build the program
+        run: |
+          cargo build --locked --release --manifest-path native/Cargo.toml
+          cp native/target/release/fast-ios-device-test bin/fast-ios-device-test
       - name: Build provider packages
-        run: python3 scripts/package_marketplaces.py
+        run: bin/fast-ios-device-test package-marketplaces
       - name: Check npm package contents and size
         run: |
           npm pack --dry-run --json > "$RUNNER_TEMP/npm-pack.json"
-          python3 - "$RUNNER_TEMP/npm-pack.json" <<'PY'
-          import json, pathlib, sys
-          package = json.loads(pathlib.Path(sys.argv[1]).read_text())[0]
-          size = int(package["size"])
-          print(f"npm packed size: {size} bytes ({size / 1024 / 1024:.2f} MiB)")
-          if size > 12 * 1024 * 1024:
-              raise SystemExit("npm package exceeds the 12 MiB budget")
-          paths = [entry["path"] for entry in package["files"]]
-          bad = [path for path in paths if path.startswith(("assets/readme/", "build/"))]
-          if bad:
-              raise SystemExit("npm package contains excluded files: " + ", ".join(bad))
-          PY
+          size="$(jq '.[0].size' "$RUNNER_TEMP/npm-pack.json")"
+          echo "npm packed size: $size bytes"
+          if [ "$size" -gt $((12 * 1024 * 1024)) ]; then
+            echo "npm package exceeds the 12 MiB budget"; exit 1
+          fi
+          bad="$(jq -r '.[0].files[].path | select(startswith("assets/readme/") or startswith("build/") or startswith("native/") or endswith(".py"))' "$RUNNER_TEMP/npm-pack.json")"
+          if [ -n "$bad" ]; then
+            echo "npm package contains excluded files: $bad"; exit 1
+          fi
+          jq -e '.[0].files[] | select(.path == "bin/fast-ios-device-test")' "$RUNNER_TEMP/npm-pack.json" >/dev/null \
+            || { echo "npm package lacks bin/fast-ios-device-test"; exit 1; }
 
   consistency:
     name: consistency
@@ -94,27 +95,21 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v7
-        with:
-          python-version: '3.12'
       - name: Check provider versions
         run: |
-          python3 - <<'PY'
-          import json, pathlib
-          files = [
-              "package.json", "plugin.json", ".claude-plugin/plugin.json",
-              ".antigravity-plugin/plugin.json", "gemini-extension.json",
-          ]
-          versions = {name: json.loads(pathlib.Path(name).read_text())["version"] for name in files}
-          print("versions:", versions)
-          if len(set(versions.values())) != 1:
-              raise SystemExit("provider manifest versions differ")
-          PY
+          versions="$(for name in package.json plugin.json .claude-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json; do
+            echo "$name=$(jq -r .version "$name")"
+          done)"
+          cargo="$(sed -n 's/^version = "\(.*\)"$/\1/p' native/Cargo.toml | head -1)"
+          echo "versions: $versions native/Cargo.toml=$cargo"
+          if [ "$( (printf '%s\n' "$versions" | cut -d= -f2; echo "$cargo") | sort -u | wc -l)" -ne 1 ]; then
+            echo "provider manifest versions differ"; exit 1
+          fi
       - name: Require an Unreleased changelog for product changes
         if: github.event_name == 'pull_request'
         run: |
           git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-          if git diff --name-only origin/main...HEAD | grep -Eq '^(scripts/|skills/|commands/|agents/|npm/|install\.sh$)'; then
+          if git diff --name-only origin/main...HEAD | grep -Eq '^(native/|scripts/|skills/|commands/|agents/|npm/|amplitude-tracking-test/|install\.sh$)'; then
             grep -q '^## Unreleased$' CHANGELOG.md || {
               echo "Product changes require a ## Unreleased section in CHANGELOG.md"
               exit 1
@@ -127,12 +122,7 @@ jobs:
           diff -u /tmp/agents-facts.md /tmp/claude-facts.md
       - name: Check absolute README links
         run: |
-          python3 - <<'PY' > /tmp/readme-urls.txt
-          import pathlib, re
-          text = pathlib.Path("README.md").read_text()
-          urls = sorted(set(re.findall(r'https://(?:raw\.githubusercontent\.com|github\.com)/[^\s)>"\'`]+', text)))
-          print("\n".join(urls))
-          PY
+          grep -Eo 'https://(raw\.githubusercontent\.com|github\.com)/[^][:space:])>"'"'"'`]+' README.md | sort -u > /tmp/readme-urls.txt
           while IFS= read -r url; do
             [ -n "$url" ] || continue
             echo "HEAD $url"

@@ -2,6 +2,9 @@
 # One-shot setup. Default: copy this folder to ~/.local/share and wire the skill,
 # the slash commands and the launchers into Claude Code + PATH.
 # `install.sh --link`  links this folder in place instead of copying (for editing).
+# Every launcher is a link to one program, bin/fast-ios-device-test. The npm package and the
+# release zip ship it prebuilt; a git clone builds it with cargo (native/) when it is missing or
+# older than native/'s sources.
 # `--install-tools` installs the pinned AXe + baguette; per-tool install/update flags are also
 # available. A plain install enables the daily launchd updater unless FAST_IOS_NO_AUTO_UPDATE=1;
 # `--link` leaves it off. `--uninstall` removes what install.sh put in place.
@@ -14,6 +17,9 @@
 set -euo pipefail
 
 SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROGRAM="fast-ios-device-test"
+BINARY="$SOURCE/bin/$PROGRAM"
+LAUNCHERS=(fastSimulatorTest fastUITest fastDeviceTest fastCarPlayTest fastUIReport fastUIReview fastEvidenceSheet fastUIMap fastUIClean)
 INSTALL_DIR="${FAST_IOS_INSTALL_DIR:-$HOME/.local/share/fast-ios-device-test}"
 SKILLS_DIR="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
 COMMANDS_DIR="${CLAUDE_COMMANDS_DIR:-$HOME/.claude/commands}"
@@ -50,9 +56,9 @@ LINKS=(
     "$COMMANDS_DIR/testAmplitude.md"
     "$COMMANDS_DIR/fastSimulatorTest.md" "$COMMANDS_DIR/fastDeviceTest.md" "$COMMANDS_DIR/fastCarPlayTest.md" "$COMMANDS_DIR/fastUIReview.md"
     "$AGENTS_DIR/ui-explorer.md"
-    "$BIN_DIR/fastSimulatorTest" "$BIN_DIR/fastUITest" "$BIN_DIR/fastDeviceTest" "$BIN_DIR/fastCarPlayTest" "$BIN_DIR/fastUIReport"
-    "$BIN_DIR/fastUIReview" "$BIN_DIR/fastEvidenceSheet" "$BIN_DIR/fastUIMap" "$BIN_DIR/fastUIClean"
+    "$BIN_DIR/$PROGRAM"
 )
+for name in "${LAUNCHERS[@]}"; do LINKS+=("$BIN_DIR/$name"); done
 
 # Other agents' links to this skill: the user makes them, install.sh only keeps them working.
 OTHER_SKILL_LINKS=(
@@ -71,7 +77,8 @@ link_target() {
 }
 
 # Print the root of the fast-ios-device-test copy containing a link target. A checkout, linked
-# development tree and installed copy all have scripts/fast_ui.py at their root.
+# development tree and installed copy all have install.sh and vendor/tools.json at their root, and
+# the program (bin/), its sources (native/) or, before 3.0, scripts/fast_ui.py.
 tool_root_for_target() {
     local target="$1" cursor
     if [[ -d "$target" ]]; then
@@ -84,7 +91,8 @@ tool_root_for_target() {
         return 1
     fi
     while [[ "$cursor" != "/" && -n "$cursor" ]]; do
-        if [[ -f "$cursor/scripts/fast_ui.py" ]]; then
+        if [[ -f "$cursor/install.sh" && -f "$cursor/vendor/tools.json" ]] \
+            && [[ -f "$cursor/bin/$PROGRAM" || -f "$cursor/native/Cargo.toml" || -f "$cursor/scripts/fast_ui.py" ]]; then
             printf '%s\n' "$cursor"
             return 0
         fi
@@ -105,11 +113,42 @@ plugin_has_skill() {
     [[ -n "$(find "$1" -path "*/skills/$2/SKILL.md" 2>/dev/null | head -1)" ]]
 }
 
+# Builds bin/fast-ios-device-test from native/ when it is missing or older than its sources (a git
+# clone); a package without native/ (npm, the release zip) ships it prebuilt.
+ensure_binary() {
+    local root="$1" binary="$1/bin/$PROGRAM" stale="" target
+    if [[ -f "$root/native/Cargo.toml" ]]; then
+        if [[ ! -x "$binary" ]]; then
+            stale="missing"
+        elif [[ -n "$(find "$root/native/src" "$root/native/helpers" "$root/native/Cargo.toml" "$root/native/Cargo.lock" \
+                -newer "$binary" -print 2>/dev/null | head -1)" ]]; then
+            stale="older than native/"
+        fi
+        if [[ -n "$stale" ]]; then
+            if ! command -v cargo >/dev/null 2>&1; then
+                echo "error: $binary is $stale and cargo is not installed."
+                echo "  Install Rust (https://rustup.rs) and rerun, or install the prebuilt package: npx $PROGRAM"
+                exit 1
+            fi
+            echo "build: $binary ($stale): cargo build --release"
+            cargo build --release --quiet --manifest-path "$root/native/Cargo.toml"
+            target="${CARGO_TARGET_DIR:-$root/native/target}"
+            mkdir -p "$root/bin"
+            cp "$target/release/$PROGRAM" "$binary.tmp" && mv -f "$binary.tmp" "$binary"
+        fi
+    fi
+    if [[ ! -x "$binary" ]]; then
+        echo "error: $binary is missing; reinstall with: npx $PROGRAM"
+        exit 1
+    fi
+}
+
 if [[ "$MODE" == install-* || "$MODE" == update-* ]]; then
     action="${MODE%%-*}"
     tool="${MODE#*-}"
     [[ "$tool" == "tools" ]] && tool="all"
-    exec python3 "$SOURCE/scripts/tool_manager.py" "$action" "$tool" --root "$SOURCE"
+    ensure_binary "$SOURCE"
+    exec "$BINARY" tools "$action" "$tool" --root "$SOURCE"
 fi
 
 if [[ "$MODE" == "xcode-skills" ]]; then
@@ -124,15 +163,22 @@ if [[ "$MODE" == "xcode-skills" ]]; then
         || plugin_has_skill "$ANTIGRAVITY_PLUGIN_DIR" "fast-ios-device-test"; then
         destinations+=(--destination "$ANTIGRAVITY_SKILLS_DIR")
     fi
+    ensure_binary "$SOURCE"
     if [[ "$XCODE_SKILL_ARG_COUNT" -gt 0 ]]; then
-        exec python3 "$SOURCE/scripts/xcode_skills.py" "${destinations[@]}" "${XCODE_SKILL_ARGS[@]}"
+        exec "$BINARY" xcode-skills "${destinations[@]}" "${XCODE_SKILL_ARGS[@]}"
     else
-        exec python3 "$SOURCE/scripts/xcode_skills.py" "${destinations[@]}"
+        exec "$BINARY" xcode-skills "${destinations[@]}"
     fi
 fi
 
 if [[ "$MODE" == "uninstall" ]]; then
-    python3 "$SOURCE/scripts/fast_auto_update.py" off || true
+    if [[ -x "$BINARY" ]]; then
+        "$BINARY" auto-update off || true
+    else
+        agent="${FAST_IOS_LAUNCH_AGENT:-$HOME/Library/LaunchAgents/com.dungvc.fast-ios-device-test.update.plist}"
+        launchctl bootout "gui/$(id -u)" "$agent" >/dev/null 2>&1 || true
+        rm -f "$agent"; echo "auto-update: off"
+    fi
     # Only links whose target lives in a verified copy of this tool are ours to remove.
     for path in "${LINKS[@]}"; do
         [[ -L "$path" ]] || continue
@@ -183,11 +229,17 @@ profile_count() {
 if [[ "$MODE" == "check" ]]; then
     missing=()
     [[ -n "$xcode_major" ]] && echo "xcode=$(xcodebuild -version | head -1 | sed 's/Xcode //')" || { echo "xcode=missing"; missing+=(xcode); }
+    if [[ -x "$BINARY" ]]; then
+        echo "program=$BINARY"
+    else
+        echo "program=missing ($BINARY; ./install.sh builds it with cargo, npx $PROGRAM ships it)"
+        missing+=("$PROGRAM program")
+    fi
     for entry in "axe:$AXE_HOME/axe" "baguette:$BAGUETTE_HOME/baguette"; do
         name="${entry%%:*}"; binary="${entry#*:}"
-        pinned="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]]["version"])' "$SOURCE/vendor/tools.json" "$name" 2>/dev/null || true)"
+        pinned="$(plutil -extract "$name.version" raw -o - "$SOURCE/vendor/tools.json" 2>/dev/null || true)"
         installed="$(tool_version "$binary" || true)"
-        python3 "$SOURCE/scripts/fast_update.py" --tool-status "$name" "$SOURCE/vendor/tools.json" "$binary"
+        [[ -x "$BINARY" ]] && "$BINARY" update-check --tool-status "$name" "$SOURCE/vendor/tools.json" "$binary"
         if [[ "$name" == "baguette" && ( -z "$pinned" || "$installed" != "$pinned" || ! -x "$BIN_DIR/baguette" ) ]]; then
             echo "baguette=missing (optional, only fastCarPlayTest; ./install.sh --install-baguette)"
         elif [[ "$name" == "baguette" ]] && ! grep -Fq "exec \"$binary\"" "$BIN_DIR/baguette" 2>/dev/null; then
@@ -202,14 +254,13 @@ if [[ "$MODE" == "check" ]]; then
             echo "$name=local $installed ($binary)"
         fi
     done
-    echo "python=$(python3 --version 2>&1 | sed 's/Python //') ($(command -v python3))"
     # The version the launchers run (a --link clone or the copy), and the latest on npm.
     installed_root=""
     [[ -e "$BIN_DIR/fastSimulatorTest" ]] && installed_root="$(cd "$(dirname "$(link_target "$BIN_DIR/fastSimulatorTest")")/.." 2>/dev/null && pwd -P || true)"
-    python3 "$SOURCE/scripts/fast_update.py" --status "${installed_root:-$SOURCE}" || true
-    python3 "$SOURCE/scripts/fast_auto_update.py" status || true
-    python3 -c "import PIL" 2>/dev/null && echo "pillow=yes" || echo "pillow=no (only fastUIReview, fastEvidenceSheet and the motion action need it)"
-    python3 -c "import openpyxl" 2>/dev/null && echo "openpyxl=yes" || echo "openpyxl=no (only /testAmplitude needs it: python3 -m pip install --user openpyxl)"
+    if [[ -x "$BINARY" ]]; then
+        "$BINARY" update-check --status "${installed_root:-$SOURCE}" || true
+        "$BINARY" auto-update status || true
+    fi
     command -v xcodegen >/dev/null && echo "xcodegen=yes (optional)" || echo "xcodegen=no (optional: device-runner ships its xcodeproj; /testAmplitude iPhone runs need it)"
     echo "profiles=$(profile_count) development profiles (fastDeviceTest needs one that lists the iPhone)"
     # `-L` alone is true for a link whose target was deleted (a moved or removed clone).
@@ -219,7 +270,7 @@ if [[ "$MODE" == "check" ]]; then
         elif [[ "${3:-}" == "show" ]]; then echo "$2=$1 -> $(readlink "$1")"
         fi
     }
-    for name in fastSimulatorTest fastDeviceTest fastCarPlayTest fastUIReview fastUIReport fastEvidenceSheet fastUIMap fastUIClean; do
+    for name in fastSimulatorTest fastDeviceTest fastCarPlayTest fastUIReview fastUIReport fastEvidenceSheet fastUIMap fastUIClean "$PROGRAM"; do
         need_link "$BIN_DIR/$name" "$name launcher"
     done
     need_link "$SKILLS_DIR/fast-ios-device-test" skill show
@@ -260,7 +311,7 @@ if [[ "$MODE" == "check" ]]; then
         done
     done
     if [[ -n "$CHECK_DEVICE" ]]; then
-        python3 "$SOURCE/scripts/fast_device.py" check --device "$CHECK_DEVICE" | sed 's/^/  /' || missing+=("iPhone $CHECK_DEVICE")
+        "$BINARY" fastDeviceTest check --device "$CHECK_DEVICE" | sed 's/^/  /' || missing+=("iPhone $CHECK_DEVICE")
     fi
     if [[ ${#missing[@]} -eq 0 ]]; then echo "CHECK OK"; else echo "CHECK missing: ${missing[*]} (run install.sh; iPhone fixes are listed above)"; exit 1; fi
     exit 0
@@ -275,9 +326,11 @@ if [[ "$MODE" == "copy" ]]; then
             echo "  Update it with: git -C \"$INSTALL_DIR\" pull && \"$INSTALL_DIR/install.sh\" --link"
             exit 1
         fi
+        ensure_binary "$SOURCE"
         rm -rf "$INSTALL_DIR"
         mkdir -p "$(dirname "$INSTALL_DIR")"
-        cp -R "$SOURCE" "$INSTALL_DIR"
+        # Cargo's build folder is large and only the clone needs it.
+        rsync -a --exclude '/native/target/' "$SOURCE/" "$INSTALL_DIR/"
         echo "copy: $SOURCE -> $INSTALL_DIR"
     fi
     HERE="$INSTALL_DIR"
@@ -300,10 +353,10 @@ link() {
 }
 
 [[ -n "$xcode_major" ]] || { echo "error: Xcode command line tools not found"; exit 1; }
+ensure_binary "$HERE"
+PROGRAM_PATH="$HERE/bin/$PROGRAM"
 mkdir -p "$SKILLS_DIR" "$COMMANDS_DIR" "$BIN_DIR" "$AGENTS_DIR"
-python3 "$SOURCE/scripts/tool_manager.py" install all --root "$SOURCE"
-python3 -c "import PIL" 2>/dev/null || python3 -m pip install --user pillow >/dev/null 2>&1 \
-    || echo "note: Pillow not installed; only fastUIReview, fastEvidenceSheet and the motion action need it (python3 -m pip install --user pillow)"
+"$PROGRAM_PATH" tools install all --root "$SOURCE"
 
 link "$HERE/skills/fast-ios-device-test" "$SKILLS_DIR/fast-ios-device-test"
 link "$HERE/skills/iphone-duo-swiftui" "$SKILLS_DIR/iphone-duo-swiftui"
@@ -314,37 +367,37 @@ link "$HERE/commands/fastDeviceTest.md" "$COMMANDS_DIR/fastDeviceTest.md"
 link "$HERE/commands/fastCarPlayTest.md" "$COMMANDS_DIR/fastCarPlayTest.md"
 link "$HERE/commands/fastUIReview.md" "$COMMANDS_DIR/fastUIReview.md"
 link "$HERE/agents/ui-explorer.md" "$AGENTS_DIR/ui-explorer.md"
-link "$HERE/scripts/fast_ui.py" "$BIN_DIR/fastSimulatorTest"
-link "$HERE/scripts/fast_ui.py" "$BIN_DIR/fastUITest"
-link "$HERE/scripts/fast_device.py" "$BIN_DIR/fastDeviceTest"
-link "$HERE/scripts/fast_carplay.py" "$BIN_DIR/fastCarPlayTest"
-link "$HERE/scripts/fast_ui_report.py" "$BIN_DIR/fastUIReport"
-link "$HERE/scripts/fast_ui_review.py" "$BIN_DIR/fastUIReview"
-link "$HERE/scripts/fast_evidence_sheet.py" "$BIN_DIR/fastEvidenceSheet"
-link "$HERE/scripts/fast_ui_map.py" "$BIN_DIR/fastUIMap"
-link "$HERE/scripts/fast_ui_clean.py" "$BIN_DIR/fastUIClean"
+# The program picks its engine from the name it is called by.
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastSimulatorTest"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastUITest"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastDeviceTest"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastCarPlayTest"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastUIReport"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastUIReview"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastEvidenceSheet"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastUIMap"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fastUIClean"
+link "$HERE/bin/fast-ios-device-test" "$BIN_DIR/fast-ios-device-test"
 for entry in "${OTHER_SKILL_LINKS[@]}"; do
     rest="${entry#*:}"; skill="${rest%%:*}"; path="${rest#*:}"
     # Do not create optional links, but repair dangling/owned ones and preserve foreign ones.
     [[ -L "$path" ]] || continue
     link "$HERE/skills/$skill" "$path"
 done
-chmod +x "$HERE/scripts/fast_ui.py" "$HERE/scripts/fast_ui_report.py" "$HERE/scripts/fast_ui_review.py" "$HERE/scripts/fast_device.py" "$HERE/scripts/fast_carplay.py" \
-    "$HERE/scripts/fast_evidence_sheet.py" "$HERE/scripts/fast_ui_map.py" "$HERE/scripts/fast_ui_clean.py" "$HERE/scripts/fast_auto_update.py" \
-    "$HERE/scripts/fast_device_test.sh" "$HERE/scripts/shims/swiftlint" "$HERE"/amplitude-tracking-test/scripts/*.py
+chmod +x "$PROGRAM_PATH" "$HERE/scripts/fast_device_test.sh"
 
 case ":$PATH:" in
 *":$BIN_DIR:"*) ;;
 *) echo "note: add '$BIN_DIR' to PATH, e.g. echo 'export PATH=\"$BIN_DIR:\$PATH\"' >> ~/.zshrc" ;;
 esac
 
-(cd "$HERE/scripts" && python3 -m unittest test_fast_ui test_fast_carplay test_fast_media test_fast_ui_map test_fast_guard test_fast_conditions >/dev/null 2>&1) && echo "engine self-test: OK" \
-    || echo "engine self-test: FAILED (cd scripts && python3 -m unittest test_fast_ui test_fast_carplay test_fast_media test_fast_ui_map test_fast_guard test_fast_conditions)"
+FAST_IOS_NO_UPDATE_CHECK=1 "$PROGRAM_PATH" fastSimulatorTest --help >/dev/null 2>&1 && echo "program self-test: OK" \
+    || echo "program self-test: FAILED ($PROGRAM_PATH fastSimulatorTest --help)"
 if [[ "$MODE" == "copy" ]]; then
     if [[ -n "${FAST_IOS_NO_AUTO_UPDATE:-}" ]]; then
         echo "auto-update: off (FAST_IOS_NO_AUTO_UPDATE=1)"
     else
-        python3 "$HERE/scripts/fast_auto_update.py" on "$HERE"
+        "$PROGRAM_PATH" auto-update on "$HERE"
     fi
 else
     echo "auto-update: unchanged (--link clone updates with git)"
