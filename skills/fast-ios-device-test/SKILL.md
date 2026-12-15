@@ -174,8 +174,8 @@ line. On Simulator, every launch of `app.bundle_id` in the run (the first launch
 always restarts the app, and any `launch` or `activate` step) appends to that log. The app started
 another way after a `terminate`, for example through `open_url`, is not captured. Match that one run folder (the `artifacts=` of the line, never the artifacts root,
 which holds older runs too):
-`tracking_match.py <work>/events.json <run folder> --expect <work>/<journey>.expect.json --out <work>/<journey>.amplitude.md`,
-or `tracking_match.py - <run folder> --out <work>/<journey>.amplitude.md` to list only. Read only
+`fast-ios-device-test amplitude match <work>/events.json <run folder> --expect <work>/<journey>.expect.json --out <work>/<journey>.amplitude.md`,
+or `fast-ios-device-test amplitude match - <run folder> --out <work>/<journey>.amplitude.md` to list only. Read only
 its summary and the non-PASS rows. In the report, put the table `Event | Status | Detail` under the
 UI result. A UI FAIL still has its `app.log`, but MISSING events from a run that never reached the
 screen are not app findings. A MATCH line with `captured=0` means the build does not print

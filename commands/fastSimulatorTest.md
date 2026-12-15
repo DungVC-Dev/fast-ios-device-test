@@ -39,7 +39,7 @@ uses screenshots. An explicit screenshot/motion may set `"display":"outer|inner"
 
 Before the first run, when the `amplitude-tracking-test` skill is installed, ask the user once
 whether the task also checks Amplitude events (the skill's "Amplitude events in the same run"):
-on a yes, run with `--app-log` and match the run folder with `tracking_match.py`.
+on a yes, run with `--app-log` and match the run folder with `fast-ios-device-test amplitude match`.
 
 One requested behavior → one flow, written and run at once (no extra cases or variants the user
 did not ask for). The user listed several flows: up to about 5 on one simulator →

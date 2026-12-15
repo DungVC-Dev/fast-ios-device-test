@@ -10,7 +10,8 @@ name the iPhone: several may be paired, and test phones are often shared.
 ls -l ~/.local/bin/fastDeviceTest
 ```
 
-A link means the tool is installed: its target is `<folder>/scripts/fast_device.py`, and
+A link means the tool is installed: its target is `<folder>/bin/fast-ios-device-test` (older
+versions: `<folder>/scripts/fast_device.py`), and
 `<folder>` is the install folder (not always `~/fast-ios-device-test`). Use that folder wherever
 this document says `~/fast-ios-device-test`; to upgrade, `git -C <folder> pull` (when it is a git
 clone) and `<folder>/install.sh --link`. Then go to step 3. No such file: start at step 1.
@@ -31,7 +32,7 @@ Expected: a path inside an `Xcode.app` and `Xcode 26.x` or `27.x`. If it prints
 npx fast-ios-device-test
 ```
 
-Expected: `link: …` lines, `engine self-test: OK`,
+Expected: `link: …` lines, `program self-test: OK`,
 `auto-update: on (daily; turn off: npx fast-ios-device-test auto-update off)` and `done.` To
 upgrade immediately later, run `npx fast-ios-device-test update`; it also updates installed Codex,
 Claude Code, Antigravity and Gemini plugins. No
@@ -41,6 +42,11 @@ Node.js (`npx: command not found`), or the user wants to edit the tool: clone in
 git clone https://github.com/DungVC-Dev/fast-ios-device-test.git ~/fast-ios-device-test
 ~/fast-ios-device-test/install.sh --link
 ```
+
+A clone builds the program `bin/fast-ios-device-test` from `native/` with Rust's `cargo` (first
+build about a minute; again only when `native/` changes). No `cargo`: install.sh stops with
+`error: … cargo is not installed`; install Rust from https://rustup.rs, or use `npx`, whose
+package ships the program prebuilt. Nothing else is needed: no Python.
 
 Already cloned: run
 `git -C ~/fast-ios-device-test pull` and the same `install.sh --link`. Without git: download the
@@ -96,14 +102,14 @@ names what to fix. The `auto-update:` line reports on/off and the last daily res
 | `xcode` | step 1 |
 | `axe-<pinned version>`, `baguette-<pinned version>` or wrapper | rerun the matching `install.sh --install-…` (or `--install-tools`) |
 | a launcher, `skill`, `iphone-duo-swiftui skill`, `ui-explorer agent` | rerun `install.sh --link` |
+| `fast-ios-device-test program` | a clone: rerun `install.sh --link` (needs `cargo`); otherwise `npx fast-ios-device-test` |
 | `… (broken link)`: a link whose clone was moved or deleted (a `broken link:` line names it) | rerun `install.sh --link` from the clone you keep |
 | `codex <skill> (broken link)` | rerun `install.sh --link` (it re-points a dangling Codex or Antigravity link), or relink by hand (README, "Development install") |
 | `codex <skill> (empty plugin)` | `codex plugin add fast-ios-device-test@fast-ios-device-test`, then restart Codex |
 | `antigravity <skill> (empty plugin)` | `agy plugin install https://github.com/DungVC-Dev/fast-ios-device-test`, then restart Antigravity |
 | `~/.local/bin` not on PATH (a `note:` line) | add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc`, open a new shell |
 
-`pillow=no` and `xcodegen=no` are fine: only video review needs Pillow; the runner project ships
-ready.
+`xcodegen=no` is fine: the runner project ships ready (only `/testAmplitude` iPhone runs need it).
 
 ## 4. Restart the agent
 

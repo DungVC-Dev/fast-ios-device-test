@@ -16,20 +16,20 @@ For mixed phone + CarPlay flows and display presets, see [carplay.md](carplay.md
 Run a generated or user-provided Simulator UI flow with automatic app freshness checking:
 
 ```bash
-scripts/fast_ui.py /absolute/path/to/task-flow.json
+fastSimulatorTest /absolute/path/to/task-flow.json
 ```
 
 Fastest repeat when the cached app definitely matches current source:
 
 ```bash
-scripts/fast_ui.py /absolute/path/to/task-flow.json --reuse-app
+fastSimulatorTest /absolute/path/to/task-flow.json --reuse-app
 ```
 
 Keep the app's console (stdout/stderr, for example `[TRACKING][Amplitude]` lines) as
 `<artifacts>/app.log`, named as `app_log=` on the PASS/FAIL line:
 
 ```bash
-scripts/fast_ui.py /absolute/path/to/task-flow.json --app-log
+fastSimulatorTest /absolute/path/to/task-flow.json --app-log
 ```
 
 Every `simctl launch` of `app.bundle_id` in the run appends to it: the first launch and each
@@ -44,10 +44,10 @@ Build a new flow step by step on the live app instead of rerunning the whole flo
 labels (`fastSimulatorTest` takes the same verbs):
 
 ```bash
-scripts/fast_ui.py start /abs/draft-flow.json      # build if needed, fresh install, launch; prints labels
-scripts/fast_ui.py do '{"type":"tap_label","label":"Settings"}'   # one action or a JSON array
-scripts/fast_ui.py labels                           # what is on screen now (--settle N to wait)
-scripts/fast_ui.py save [/abs/flow.json]            # write the recorded actions, then verify with a full run
+fastSimulatorTest start /abs/draft-flow.json      # build if needed, fresh install, launch; prints labels
+fastSimulatorTest do '{"type":"tap_label","label":"Settings"}'   # one action or a JSON array
+fastSimulatorTest labels                           # what is on screen now (--settle N to wait)
+fastSimulatorTest save [/abs/flow.json]            # write the recorded actions, then verify with a full run
 ```
 
 `start` needs only the draft's `app` and `setup`. Each `do` runs through the same action code
@@ -61,7 +61,7 @@ steps) and runs the saved flow once from a fresh install (`--no-verify` skips th
 Refresh the cached app once before fanning flows out to several simulators:
 
 ```bash
-scripts/fast_ui.py /absolute/path/to/any-flow.json --build-only   # prints READY
+fastSimulatorTest /absolute/path/to/any-flow.json --build-only   # prints READY
 ```
 
 The app is built once per repository, not per simulator or worktree. DerivedData defaults to
@@ -88,7 +88,7 @@ named `fastui-…` / `fastwf-…`, or when `setup.reset_keychain` is true.
 ### SwiftLint and other build failures
 
 Test builds skip SwiftLint by default: `xcodebuild` runs with a no-op `swiftlint` shim
-(`scripts/shims/`) first on `PATH`, so a run-script phase that calls plain `swiftlint`
+(written to `~/Library/Caches/fast-ios-device-test/shims/`) first on `PATH`, so a run-script phase that calls plain `swiftlint`
 finishes at once and its violations cannot fail the build (measured: a no-op build 6–9 s → 2–3 s).
 The engine prints `lint=shimmed` or `lint=not-shimmable (<reason>)`: a phase that runs
 swiftlint by path (`${PODS_ROOT}/SwiftLint/swiftlint`, `/opt/homebrew/bin/swiftlint`),
@@ -115,7 +115,7 @@ final videos untouched for 3 days are deleted (`FAST_UI_KEEP_DAYS` overrides; `0
 disables). `fastDeviceTest` prunes its root the same way. A PASS run filed as evidence
 (below) in the default root keeps only its `metrics.json` (and `app.log`, when the run kept one).
 `--session <name>` (or `FAST_UI_SESSION`) tags `metrics.json`;
-`scripts/fast_ui_report.py --root <project>/build/fast-ui --session <name>`
+`fastUIReport --root <project>/build/fast-ui --session <name>`
 (launcher `fastUIReport`) collates every tagged run into a flow × simulator
 table; `--since YYYYmmdd-HHMMSS` works without tags; `--json` for raw cells.
 
@@ -125,9 +125,9 @@ shut-down device fails in seconds instead of after a full build.
 At the end of the work, give the Mac its memory back:
 
 ```bash
-scripts/fast_ui.py shutdown --list               # only list booted simulators + running apps
-scripts/fast_ui.py shutdown                      # every booted simulator
-scripts/fast_ui.py shutdown --simulator <udid>   # only this one
+fastSimulatorTest shutdown --list               # only list booted simulators + running apps
+fastSimulatorTest shutdown                      # every booted simulator
+fastSimulatorTest shutdown --simulator <udid>   # only this one
 ```
 
 It ends a recorder left running first and prints `SHUTDOWN simulators=<name (udid)>, …`
@@ -485,7 +485,6 @@ newer AXe. `install.sh --check` compares the version pinned in `vendor/tools.jso
 copy under `~/.local/share/axe`; `install.sh --install-axe` restores that exact verified pin and
 `npx fast-ios-device-test update-axe` updates it only when the user requests that change. On
 Xcode 27 AXe also needs Device Hub running; the engine opens it when it is not.
-Pillow is only needed by `motion`, `fastUIReview` and `fastEvidenceSheet`.
 
 For a new task, generate the smallest temporary flow containing only its
 state/actions/assertions, then remove it after the run. Save reusable flows only
@@ -536,8 +535,8 @@ fastDeviceTest lock --device <d>                       # stop + lock the screen,
 
 ## Reviewing recordings
 
-`scripts/fast_ui_review.py --root <artifacts-root> --session <name> [--interval 1.0]
-[--change-threshold 0.01] [--columns 6] [--out <dir>]` (launcher `fastUIReview`)
+`fastUIReview --root <artifacts-root> --session <name> [--interval 1.0]
+[--change-threshold 0.01] [--columns 6] [--out <dir>]`
 reads every `metrics.json` of the session that has a video (Simulator or iPhone runs) and writes
 `<out>/<task>-<sim>.png`: a header with the case name, status and the flow's
 `expect` text, then one frame at the end of each flow step (labelled with the
@@ -625,7 +624,7 @@ outcome step. Nothing else is filed: `do`, `--build-only`, other failures.
 
 ## Evidence sheet for a PR (`fastEvidenceSheet`)
 
-`scripts/fast_evidence_sheet.py <spec.json>` (launcher `fastEvidenceSheet`) lays chosen
+`fastEvidenceSheet <spec.json>` lays chosen
 screenshots side by side with a title, a label and a caption per cell, for a PR or a
 ticket. It is not a review tool: `fastUIReview` samples a recording, this one shows the
 outcome of each case.

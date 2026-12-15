@@ -44,7 +44,9 @@ npx fast-ios-device-test
 npx fast-ios-device-test --check
 ```
 
-This installs the launchers, required AXe, and optional CarPlay tool `baguette`. Tool versions and
+This installs the launchers, required AXe, and optional CarPlay tool `baguette`. Every launcher is
+a link to one prebuilt program, `fast-ios-device-test` (Rust, universal arm64 + x86_64); no Python,
+Pillow or other runtime is needed. Tool versions and
 SHA-256 checksums are pinned in [`vendor/tools.json`](vendor/tools.json). Homebrew is not required.
 It also installs the bundled `fast-ios-device-test` and `iphone-duo-swiftui` skills for Claude Code,
 and enables a daily per-user updater. Disable it with
@@ -117,6 +119,9 @@ minor releases apply automatically; major releases only produce a notice for man
 running `fastSimulatorTest`, `fastDeviceTest`, or `fastCarPlayTest` makes that day's job skip, and
 the log is kept at `~/Library/Logs/fast-ios-device-test-update.log` (rotated near 1 MB).
 Development `--link` installs stay on git and do not enable the job automatically.
+A clone's `install.sh` builds the program `bin/fast-ios-device-test` from `native/` with `cargo`
+when it is missing or older than `native/` (install Rust from https://rustup.rs first); run
+`cargo test --manifest-path native/Cargo.toml` for the tests.
 
 A missing `baguette` does not fail the check. Install its verified pin only when needed with
 `./install.sh --install-baguette`.
@@ -145,9 +150,9 @@ flowchart LR
     C --> S[fastSimulatorTest]
     C --> D[fastDeviceTest]
     C --> P[fastCarPlayTest]
-    S --> SE[fast_ui.py + AXe]
-    D --> DE[fast_device.py + XCUITest runner]
-    P --> PE[fast_carplay.py + baguette]
+    S --> SE[Simulator engine + AXe]
+    D --> DE[iPhone engine + XCUITest runner]
+    P --> PE[CarPlay engine + baguette]
     SE --> SIM[Simulator or iPhone Duo]
     DE --> IP[Physical iPhone]
     PE --> CP[CarPlay display]
@@ -337,7 +342,7 @@ use `fastCarPlayTest run flow.json --target hardware --device <name> --record`.
 /fastUIReview last session
 ```
 
-Contact sheets of every recorded case (needs Pillow), and a PASS/FAIL table across flows, variants
+Contact sheets of every recorded case, and a PASS/FAIL table across flows, variants
 and devices from `fastUIReport`.
 
 ### `/testAmplitude`: Amplitude tracking against a tracking plan (Claude Code)
@@ -348,7 +353,7 @@ and devices from `fastUIReport`.
 
 Diffs the plan with the code in seconds, refuses a build that sends to a production key, drives
 the journeys on Simulator or a cabled iPhone, and reports each event as PASS, FAIL, MISSING,
-DUPLICATE or UNPLANNED with its payload. It needs `python3 -m pip install --user openpyxl pillow`.
+DUPLICATE or UNPLANNED with its payload (`fast-ios-device-test amplitude …`; nothing extra to install).
 It uses its own runners (`amplitude-tracking-test/`), separate from `fastDeviceTest`'s, and ships
 no app's flows.
 
@@ -391,9 +396,10 @@ the agent writes and runs for you.
 </details>
 
 <details>
-<summary><strong>Does this require Homebrew?</strong></summary>
+<summary><strong>Does this require Homebrew or Python?</strong></summary>
 
-No. The installer manages a checksum-verified AXe pin under `~/.local/share/axe`. It installs
+No. The tool is one Rust program; npm and the release zip ship it prebuilt, and a git clone builds
+it with `cargo` (install Rust from https://rustup.rs) when `install.sh` runs. The installer manages a checksum-verified AXe pin under `~/.local/share/axe`. It installs
 optional `baguette` under `~/.local/share/baguette` for CarPlay Simulator runs.
 
 </details>
@@ -432,13 +438,12 @@ local Xcode without redistributing it.
 
 | Path | Purpose |
 |---|---|
-| `scripts/fast_ui.py` | Simulator and iPhone Duo engine |
-| `scripts/fast_device.py` | Physical-iPhone engine |
-| `scripts/fast_carplay.py` | Simulator and hardware CarPlay engine |
+| `native/` | The Rust program `fast-ios-device-test`: every engine, report, installer helper and `/testAmplitude` |
+| `bin/` | The built program (`install.sh` builds it in a clone; npm and the zip ship it) and launcher links to it |
 | `device-runner/` | Cached XCUITest runner project |
 | `skills/fast-ios-device-test/` | Agent skill, examples, and detailed action reference |
 | `skills/iphone-duo-swiftui/` | Fold-aware SwiftUI skill, components, references, and Device Hub fallback |
-| `scripts/xcode_skills.py` | Local Xcode skill exporter; generated Apple content stays outside the repo |
+| `amplitude-tracking-test/` | `/testAmplitude`'s own iPhone runner project and guide |
 | `commands/` | Claude Code slash commands |
 | `vendor/tools.json` | Pinned versions, URLs, checksums, and licenses |
 | `build/fast-ui/` | Default Simulator artifacts |
