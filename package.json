@@ -8,6 +8,7 @@
   "files": [
     "npm/",
     "install.sh",
+    "bin/fast-ios-device-test",
     "scripts/",
     "skills/",
     "commands/",
@@ -27,7 +28,6 @@
     "GUIDE.md",
     "SETUP.md",
     "CHANGELOG.md",
-    "!**/__pycache__/**",
     "!**/.DS_Store",
     "!**/xcuserdata/**"
   ],

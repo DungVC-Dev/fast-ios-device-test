@@ -4,6 +4,7 @@ name: Publish to npm
 # release with the zip and the version's CHANGELOG section. npm trusts this workflow (Trusted
 # Publisher, set up on npmjs.com), so no token or one-time password is needed. The maintainer must
 # create the GitHub Environment `npm` with a required reviewer; naming it below does not add approval.
+# The npm package and the zip ship one universal (arm64 + x86_64) bin/fast-ios-device-test.
 on:
   push:
     tags: ["v*"]
@@ -19,8 +20,33 @@ jobs:
     permissions:
       contents: read
 
-  publish:
+  build:
     needs: checks
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build a universal release program
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --locked --release --manifest-path native/Cargo.toml --target "$target"
+          done
+          mkdir -p dist
+          lipo -create -output dist/fast-ios-device-test \
+            native/target/aarch64-apple-darwin/release/fast-ios-device-test \
+            native/target/x86_64-apple-darwin/release/fast-ios-device-test
+          lipo -archs dist/fast-ios-device-test
+          dist/fast-ios-device-test fastSimulatorTest --help >/dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fast-ios-device-test
+          path: dist/fast-ios-device-test
+          if-no-files-found: error
+
+  publish:
+    needs: build
     runs-on: ubuntu-latest
     environment: npm
     steps:
@@ -46,6 +72,14 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package.json $version"; exit 1; }
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: fast-ios-device-test
+          path: bin
+
+      - name: Make the program executable
+        run: chmod +x bin/fast-ios-device-test
 
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@latest

@@ -174,20 +174,25 @@ function updateTool(name) {
   return run("bash", [path.join(target, "install.sh"), `--update-${name}`]);
 }
 
+// The program every launcher links to; the npm package ships it prebuilt.
+function program(dir) {
+  return path.join(dir, "bin", PACKAGE);
+}
+
 function autoUpdate(action) {
   if (!["on", "off", "status"].includes(action)) {
     console.error(`usage: npx ${PACKAGE} auto-update on|off|status`);
     return 2;
   }
   const installDir = process.env.FAST_IOS_INSTALL_DIR || path.join(home, ".local", "share", PACKAGE);
-  const target = installedRoot() || (exists(path.join(installDir, "scripts", "fast_auto_update.py")) ? installDir : root);
-  // An older --link clone does not have this manager yet. Status/off must still work from a
-  // newer npx package; `on` passes the active runtime separately and fails clearly if its helper
-  // is absent rather than writing a launchd job that cannot start.
-  const managerRoot = exists(path.join(target, "scripts", "fast_auto_update.py")) ? target : root;
-  const commandArgs = [path.join(managerRoot, "scripts", "fast_auto_update.py"), action];
+  const target = installedRoot() || (exists(program(installDir)) ? installDir : root);
+  // An older install or a clone not yet rebuilt has no program with this manager. Status/off
+  // must still work from this package; `on` passes the active runtime separately and fails
+  // clearly if its program is absent rather than writing a launchd job that cannot start.
+  const managerRoot = exists(program(target)) ? target : root;
+  const commandArgs = ["auto-update", action];
   if (action === "on") commandArgs.push(target);
-  return run("python3", commandArgs);
+  return run(program(managerRoot), commandArgs);
 }
 
 async function main() {
@@ -207,7 +212,7 @@ async function main() {
   if (args[0] === "xcode-skills") {
     return run("bash", [path.join(root, "install.sh"), "--xcode-skills", ...args.slice(1)]);
   }
-  if (args[0] === "clean") return run("python3", [path.join(root, "scripts", "fast_ui_clean.py"), ...args.slice(1)]);
+  if (args[0] === "clean") return run(program(root), ["fastUIClean", ...args.slice(1)]);
   return run("bash", [path.join(root, "install.sh"), ...args]);
 }
 

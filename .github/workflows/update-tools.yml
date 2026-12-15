@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Update AXe and baguette pins
-        run: python3 scripts/tool_manager.py update all --no-install
+        run: cargo run --locked --release --manifest-path native/Cargo.toml -- tools update all --no-install --root "$PWD"
       - name: Open dependency update pull request
         uses: peter-evans/create-pull-request@v7
         with:

@@ -13,46 +13,35 @@ bump="${1:-}"
 git fetch -q origin main
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || { echo "error: main differs from origin/main; pull or push first"; exit 1; }
 
-current="$(python3 -c "import json; print(json.load(open('package.json'))['version'])")"
-version="$(python3 - "$current" "$bump" <<'EOF'
-import re, sys
-current, bump = sys.argv[1], sys.argv[2]
-major, minor, patch = map(int, current.split("."))
-if re.fullmatch(r"\d+\.\d+\.\d+", bump):
-    print(bump)
-else:
-    print({"major": f"{major + 1}.0.0", "minor": f"{major}.{minor + 1}.0", "patch": f"{major}.{minor}.{patch + 1}"}[bump])
-EOF
-)" || { echo "error: give patch, minor, major or X.Y.Z"; exit 2; }
+current="$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' package.json | head -1)"
+IFS=. read -r major minor patch <<< "$current"
+case "$bump" in
+    major) version="$((major + 1)).0.0" ;;
+    minor) version="$major.$((minor + 1)).0" ;;
+    patch) version="$major.$minor.$((patch + 1))" ;;
+    *) [[ "$bump" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && version="$bump" || { echo "error: give patch, minor, major or X.Y.Z"; exit 2; } ;;
+esac
 git rev-parse -q --verify "refs/tags/v$version" >/dev/null && { echo "error: v$version already exists"; exit 1; }
 grep -q '^## Unreleased' CHANGELOG.md || {
     echo "error: CHANGELOG.md has no '## Unreleased' section; write what changed under it first"; exit 1; }
 
-python3 - "$version" <<'EOF'
-import datetime, json, pathlib, sys
-version = sys.argv[1]
-for name in (
-    "package.json",
-    "plugin.json",
-    ".claude-plugin/plugin.json",
-    ".antigravity-plugin/plugin.json",
-    "gemini-extension.json",
-):
-    path = pathlib.Path(name)
-    data = json.loads(path.read_text())
-    data["version"] = version
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-log = pathlib.Path("CHANGELOG.md")
-log.write_text(log.read_text().replace("## Unreleased", f"## {version} — {datetime.date.today()}", 1))
-EOF
+MANIFESTS=(package.json plugin.json .claude-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json)
+# Each manifest has one top-level "version" line; Cargo.toml's [package] version is the first one.
+for name in "${MANIFESTS[@]}"; do
+    sed -i '' -E "s/^(  ( )?( )?\"version\": )\"[^\"]*\"/\1\"$version\"/" "$name"
+    grep -q "\"version\": \"$version\"" "$name" || { echo "error: could not set the version in $name"; exit 1; }
+done
+sed -i '' -E "1,/^version = /s/^version = \"[^\"]*\"/version = \"$version\"/" native/Cargo.toml
+sed -i '' "1,/^## Unreleased/s/^## Unreleased.*/## $version — $(date +%Y-%m-%d)/" CHANGELOG.md
 
-if test_output="$(cd scripts && python3 -m unittest discover -p 'test_*.py' 2>&1)"; then
-    tests_run="$(printf '%s\n' "$test_output" | sed -n 's/^Ran \([0-9][0-9]*\) tests.*/\1/p' | tail -1)"
+# cargo test also refreshes Cargo.lock's own version line.
+if test_output="$(cargo test --manifest-path native/Cargo.toml 2>&1)"; then
+    tests_run="$(printf '%s\n' "$test_output" | sed -n 's/^test result: ok\. \([0-9][0-9]*\) passed.*/\1/p' | paste -sd+ - | bc)"
     echo "tests: ${tests_run:-unknown} passed"
 else
-    git checkout -- package.json plugin.json .claude-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json CHANGELOG.md
+    git checkout -- "${MANIFESTS[@]}" native/Cargo.toml native/Cargo.lock CHANGELOG.md
     printf '%s\n' "$test_output"
-    echo "error: tests fail (cd scripts && python3 -m unittest discover -p 'test_*.py'); nothing released"
+    echo "error: tests fail (cargo test --manifest-path native/Cargo.toml); nothing released"
     exit 1
 fi
 
