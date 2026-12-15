@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `fastDeviceTest serve --never-stop` (or `FAST_DEVICE_NEVER_STOP=1` on any command that starts
+  the runner) keeps the iPhone runner serving past its idle timeout and the screen on until
+  `fastDeviceTest stop`. While no request comes the runner types a bare hardware-keyboard Shift
+  every 20 s, which resets Auto-Lock without a touch, a button press or a settings change.
+  `status` shows `never_stop=yes`.
+
 ## 2.3.0 — 2026-11-17
 
 - `fastSimulatorTest` with `fresh_install: false` now drives the build it just made. Before, it

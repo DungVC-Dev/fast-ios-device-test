@@ -147,7 +147,8 @@ pub(super) fn age(state: &Value, now: f64) -> String {
     let minutes = ((now - started) / 60.0).floor().max(0.0) as u64;
     let up = if minutes >= 60 { format!("{}h{:02}m", minutes / 60, minutes % 60) } else { format!("{minutes}m") };
     let since = super::date(&["-r", &format!("{}", started as i64), "+%H:%M"]);
-    format!(" since={since} up={up} (stop frees it, lock also locks the screen)")
+    let never = if state["never_stop"] == true { " never_stop=yes" } else { "" };
+    format!(" since={since} up={up}{never} (stop frees it, lock also locks the screen)")
 }
 
 pub(crate) fn alive(udid: &str) -> bool {
@@ -170,9 +171,39 @@ fn pattern(udid: &str) -> String {
     format!("serve-{udid}.xctestrun")
 }
 
+/// `serve --never-stop` asked for a runner that keeps serving, and the screen on, until `stop`.
+static NEVER_STOP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub(crate) fn ask_never_stop() {
+    NEVER_STOP.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// `--never-stop`, or FAST_DEVICE_NEVER_STOP=1 for any command that starts the runner.
+fn never_stop() -> bool {
+    NEVER_STOP.load(std::sync::atomic::Ordering::Relaxed) || std::env::var("FAST_DEVICE_NEVER_STOP").as_deref() == Ok("1")
+}
+
+/// Seconds between the runner's keep-awake nudges: under the shortest Auto-Lock, 30 s.
+const AWAKE_EVERY: &str = "20";
+
+/// FAST_IDLE and FAST_AWAKE of the runner: a never-stop one has no idle stop and keeps the screen on.
+fn runner_timers(never: bool, idle: Option<String>) -> (String, &'static str) {
+    if never { ("0".into(), AWAKE_EVERY) } else { (idle.unwrap_or("300".into()), "0") }
+}
+
+/// A runner started without --never-stop would still stop when idle: say so rather than pretend.
+fn refuse_other_mode(state: Option<&Value>, never: bool, name: &str) -> Result<()> {
+    if never && state.is_some_and(|s| s["never_stop"] != true) {
+        return Err(format!("a runner already serves {name} and stops when idle; `fastDeviceTest stop`, then start it with --never-stop"));
+    }
+    Ok(())
+}
+
 pub(crate) fn start_server(device: &Device, rebuild: bool) -> Result<()> {
     let udid = device.udid.as_str();
+    let never = never_stop();
     if device.serving || alive(udid) {
+        refuse_other_mode(state(udid).as_ref(), never, &device.name)?;
         remember_device(device);
         return Ok(());
     }
@@ -192,9 +223,10 @@ pub(crate) fn start_server(device: &Device, rebuild: bool) -> Result<()> {
     let failed = |path: &Path, e: std::io::Error| format!("{}: {e}", path.display());
     std::fs::copy(&xctestrun, &serving).map_err(|e| failed(&serving, e))?;
     let port = port();
-    let idle = std::env::var("FAST_DEVICE_IDLE").unwrap_or("300".into());
+    let (idle, awake) = runner_timers(never, std::env::var("FAST_DEVICE_IDLE").ok());
     replace(&serving, "TestingEnvironmentVariables.FAST_PORT", &port.to_string())?;
     replace(&serving, "TestingEnvironmentVariables.FAST_IDLE", &idle)?;
+    replace(&serving, "TestingEnvironmentVariables.FAST_AWAKE", awake)?;
     let log = cache().join(format!("server-{udid}.log"));
     let output = std::fs::File::create(&log).map_err(|e| failed(&log, e))?;
     let errors = output.try_clone().map_err(|e| failed(&log, e))?;
@@ -211,10 +243,13 @@ pub(crate) fn start_server(device: &Device, rebuild: bool) -> Result<()> {
         .process_group(0)
         .spawn()
         .map_err(|e| format!("xcodebuild: {e}"))?;
-    let state = json!({
+    let mut state = json!({
         "pid": xcodebuild.id(), "address": tunnel_address(udid)?, "port": port, "log": log,
         "started": now(), "device": device.known(),
     });
+    if never {
+        state["never_stop"] = json!(true);
+    }
     let path = state_path(udid);
     std::fs::write(&path, crate::simulator::proc::py_json(&state)).map_err(|e| failed(&path, e))?;
     let wait = 120.0 * slowdown(udid);
@@ -288,6 +323,21 @@ fn kill_runners(udid: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_never_stop_runner_has_no_idle_stop_and_keeps_the_screen_on() {
+        assert_eq!(runner_timers(true, Some("60".into())), ("0".into(), AWAKE_EVERY));
+        assert_eq!(runner_timers(false, Some("60".into())), ("60".into(), "0"));
+        assert_eq!(runner_timers(false, None), ("300".into(), "0"));
+        assert!(AWAKE_EVERY.parse::<u32>().unwrap() < 30, "a nudge must come before the shortest Auto-Lock");
+        let plain = json!({"pid": 1});
+        assert!(refuse_other_mode(Some(&plain), true, "iPhone").unwrap_err().contains("--never-stop"));
+        assert!(refuse_other_mode(Some(&json!({"never_stop": true})), true, "iPhone").is_ok());
+        assert!(refuse_other_mode(Some(&plain), false, "iPhone").is_ok());
+        assert!(refuse_other_mode(None, true, "iPhone").is_ok());
+        assert!(age(&json!({"started": 0.0, "never_stop": true}), 120.0).contains(" up=2m never_stop=yes ("));
+        assert!(!age(&json!({"started": 0.0}), 120.0).contains("never_stop"));
+    }
 
     struct Folder(PathBuf);
 

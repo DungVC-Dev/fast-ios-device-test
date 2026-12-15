@@ -158,7 +158,7 @@ impl Syntax {
         use crate::options::Kind::{Float, Int};
         let mut p = crate::options::Parser::new(command_help(name)).value("--device").flag("--rebuild-runner");
         match name {
-            "serve" => p = p.value("--install"),
+            "serve" => p = p.value("--install").flag("--never-stop"),
             "log" => {
                 p = p
                     .choice("op", &["start", "wait", "assert", "assert-absent", "mark", "show", "stop"], true)
@@ -512,6 +512,9 @@ fn run_command(name: &str, a: &Arguments) -> Result<i32> {
         "serve" => {
             if let Some(app) = a.filled("--install") {
                 install_app(&udid, &expanded(app).to_string_lossy())?;
+            }
+            if a.flag("--never-stop") {
+                server::ask_never_stop();
             }
             start_server(&device, rebuild)?;
             let state = server::state(&udid).ok_or("server not running")?;

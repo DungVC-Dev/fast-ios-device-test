@@ -173,8 +173,15 @@ fastDeviceTest do '{"type":"screenshot","name":"now"}' --device <d> --out <dir>
 fastDeviceTest do '{"type":"launch"}' --app com.apple.Preferences --device <d>
 fastDeviceTest serve --install <path/to/App.app> --device <d>   # install, then start the runner
 fastDeviceTest status|stop --device <d>   # status: up=… since the runner started; stop frees it
+fastDeviceTest serve --never-stop --device <d>   # no idle-out, screen kept on, until `stop`
 fastDeviceTest lock --device <d>     # stop, then lock the screen: only when the user agreed
 ```
+
+`serve --never-stop` (or `FAST_DEVICE_NEVER_STOP=1` on any command that starts the runner)
+keeps the runner up past the idle-out and the iPhone's screen on until `fastDeviceTest stop`:
+while no request comes, the runner types a bare hardware-keyboard Shift every 20 s, which resets
+Auto-Lock without a touch, a button or a setting. `status` then shows `never_stop=yes`. A runner
+already serving without it is refused with a hint to `stop` first. Always `stop` it when done.
 
 Each `do` prints PASS/FAIL plus the visible labels after the action, so an agent
 can look, decide, and act step by step. On a long screen add `--labels changed` (only

@@ -87,13 +87,21 @@ final class FlowRunner: XCTestCase {
         inlineScreenshots = true
         let environment = ProcessInfo.processInfo.environment
         let port = NWEndpoint.Port(rawValue: UInt16(environment["FAST_PORT"] ?? "") ?? 8765) ?? 8765
+        // FAST_IDLE 0 (`serve --never-stop`): no idle stop. FAST_AWAKE: seconds between the
+        // nudges that keep the screen on while no request comes (0: none).
         let idleLimit = Double(environment["FAST_IDLE"] ?? "300") ?? 300
+        let awakeEvery = Double(environment["FAST_AWAKE"] ?? "0") ?? 0
         let server = try RequestServer(port: port)
         server.start()
         var lastRequest = Date()
+        var lastNudge = Date()
         var isStopped = false
-        while !isStopped && Date().timeIntervalSince(lastRequest) < idleLimit {
+        while !isStopped && (idleLimit <= 0 || Date().timeIntervalSince(lastRequest) < idleLimit) {
             guard let request = server.next() else {
+                if awakeEvery > 0 && Date().timeIntervalSince(max(lastRequest, lastNudge)) >= awakeEvery {
+                    keepAwake()
+                    lastNudge = Date()
+                }
                 RunLoop.current.run(until: Date().addingTimeInterval(0.05))
                 continue
             }
@@ -111,6 +119,14 @@ final class FlowRunner: XCTestCase {
 
 // MARK: - Requests
 private extension FlowRunner {
+    // iOS dims and locks the screen after Auto-Lock of no user input, and an event XCTest
+    // synthesizes counts as input. A bare Shift of a hardware keyboard is the one that changes
+    // nothing: no touch lands on the app, no button changes the volume, and no setting moves.
+    func keepAwake() {
+        let target = current ?? XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        target.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
+    }
+
     // XCUIDevice has no public lock button. `pressLockButton` is the private method WebDriverAgent
     // uses on a physical iPhone; looked up at runtime, so an Xcode without it refuses with the reason.
     func pressLockButton() throws {
