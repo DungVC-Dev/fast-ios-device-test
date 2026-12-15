@@ -1,0 +1,14 @@
+usage: fast-ios-device-test amplitude static [-h] [--out OUT] events source
+
+Diff a tracking plan (events.json) against the app's Swift source, with no build and no UI. Reads
+`eventName` / `parameters` switches of every TrackingFlowData-style enum and reports, per planned
+event: found or missing, plus property keys the plan lists that the code never sends and keys the
+code sends that the plan does not list. Runs in seconds; the model only reads the summary.
+
+positional arguments:
+  events      events.json from `fast-ios-device-test amplitude plan`
+  source      app source root, e.g. MyApp/Sources
+
+options:
+  -h, --help  show this help message and exit
+  --out OUT   default: static.json

@@ -1,0 +1,12 @@
+usage: fast-ios-device-test amplitude plan [-h] [--sheet SHEET] [--out OUT] workbook
+
+Turn an Amplitude tracking-plan workbook into a compact events.json the agent and matcher read.
+The model never reads the workbook itself: this keeps a 90-event plan around 4k tokens.
+
+positional arguments:
+  workbook
+
+options:
+  -h, --help     show this help message and exit
+  --sheet SHEET  default: Amplitude Events
+  --out OUT      default: events.json

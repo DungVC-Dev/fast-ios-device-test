@@ -172,10 +172,7 @@ fn tracked_files(repo: &Path) -> Vec<String> {
     found
 }
 
-// Ignored until the amplitude port lands (amplitude-tracking-test/scripts/*.py and
-// scripts/test_amplitude_tracking.py are still here); then drop this #[ignore].
 #[test]
-#[ignore = "Python remains until the amplitude port lands"]
 fn no_python_is_left() {
     let repo = repo();
     let python: Vec<String> = tracked_files(&repo)

@@ -157,7 +157,7 @@ language, whether this task also checks Amplitude events. Skip the question when
 said so, or when the task is only a screenshot or a layout check.
 
 - **Yes, against the plan**: ask for the tracking-plan `.xlsx` and which events the journey should
-  fire. Read that skill's `SKILL.md` for the script folder, run its step 1 (plan) and write
+  fire. Read that skill's `SKILL.md` for its commands, run its step 1 (plan) and write
   `<work>/<journey>.expect.json`: `[{"event": "Home Viewed", "params": {"source": "tab"}, "once": true}]`
   (`params` and `once` are optional).
 - **Yes, list only**: no plan. Show which events fired and with which payloads.

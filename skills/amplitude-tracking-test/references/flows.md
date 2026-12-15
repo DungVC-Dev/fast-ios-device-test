@@ -1,4 +1,4 @@
-# Flow format for run_flow.py
+# Flow format for `fast-ios-device-test amplitude run` and `amplitude device`
 
 Minimal flow (premium, onboarded, tracking capture on); the app, keys and labels are examples:
 
@@ -95,7 +95,7 @@ StoreKit call; the sheet persists across fresh installs.
 selectors. If a declared modal appears instead of success, the runner dismisses
 it, resolves the original anchor/target again, retries once, and requires the
 success selector. This keeps paywalls and other gates in flow data rather than
-feature-specific Python.
+feature-specific code.
 
 Scalar preferences support booleans, numbers, and strings. For a Codable value
 stored as JSON `Data` in UserDefaults, use `{"$json_data": {...}}`; the runner
