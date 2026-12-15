@@ -1,4 +1,4 @@
-usage: fast_ui.py start [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
+usage: fastSimulatorTest start [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
                         [--no-verify]
                         [target]
 

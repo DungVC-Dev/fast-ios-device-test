@@ -1,4 +1,4 @@
-usage: fast_ui.py labels [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
+usage: fastSimulatorTest labels [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
                          [--no-verify]
                          [target]
 

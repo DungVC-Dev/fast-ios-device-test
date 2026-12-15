@@ -1,4 +1,4 @@
-usage: fast_ui.py save [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
+usage: fastSimulatorTest save [-h] [--udid UDID] [--reuse-app] [--settle SETTLE]
                        [--no-verify]
                        [target]
 
