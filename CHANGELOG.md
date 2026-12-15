@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **No Python needed any more.** Every launcher (`fastSimulatorTest`, `fastUITest`,
+  `fastDeviceTest`, `fastCarPlayTest`, `fastUIReview`, `fastUIMap`, `fastEvidenceSheet`,
+  `fastUIClean`, `fastUIReport`) is now a link to one Rust program, `fast-ios-device-test`, and
+  `/testAmplitude` runs through it too (`fast-ios-device-test amplitude …`). Python 3, Pillow and
+  openpyxl are no longer required; contact sheets, evidence sheets, the `motion` action and
+  tracking-plan xlsx reading work without them. Flows, flags, output lines, files and exit codes
+  are unchanged.
+- `npx fast-ios-device-test` and the release zip ship the program prebuilt (universal: Apple
+  silicon and Intel). A git clone builds it with Rust's `cargo` when `install.sh` runs and the
+  program is missing or older than `native/`; without `cargo`, `install.sh` stops and says how to
+  get it (https://rustup.rs) or to use `npx` instead.
+- `install.sh` also links `fast-ios-device-test` itself into `~/.local/bin`. `--check` prints a
+  `program=` line instead of `python=`, `pillow=` and `openpyxl=`, and reports a missing program.
+- The daily updater keeps its launchd label, schedule and log; its job now runs
+  `<install>/bin/fast-ios-device-test auto-update --run`. Reinstalling (`npx fast-ios-device-test`)
+  rewrites the job.
 - `fastDeviceTest serve --never-stop` (or `FAST_DEVICE_NEVER_STOP=1` on any command that starts
   the runner) keeps the iPhone runner serving past its idle timeout and the screen on until
   `fastDeviceTest stop`. While no request comes the runner types a bare hardware-keyboard Shift

@@ -57,6 +57,9 @@ Dọn cache và bản build khi test (tool vẫn còn): `npx fast-ios-device-tes
    ~/fast-ios-device-test/install.sh --link
    ~/fast-ios-device-test/install.sh --check          # dòng cuối phải là CHECK OK
    ```
+   Bản clone cần Rust (`cargo`, cài ở https://rustup.rs): `install.sh` tự build chương trình
+   `bin/fast-ios-device-test` từ `native/` khi chưa có hoặc cũ hơn mã nguồn. Bản `npx` và file zip
+   đã có sẵn chương trình, không cần Rust. Không cần Python.
    Dùng Codex hoặc Antigravity thì link skill từ bản clone (README, mục "Development install"):
    `ln -sfn ~/fast-ios-device-test/skills/fast-ios-device-test ~/.codex/skills/fast-ios-device-test`
    hoặc `~/.gemini/config/skills/fast-ios-device-test`; làm tương tự cho thư mục
@@ -101,7 +104,7 @@ Mode yêu cầu; hoặc cắm lại máy nếu bị ngắt giữa chừng.
 | `/fastDeviceTest <mô tả>` | Test trên iPhone thật, kể cả Settings / Shortcuts / màn hình chính |
 | `/fastCarPlayTest <flow>` | Test tuần tự cả màn hình điện thoại và CarPlay; sim hoặc iPhone thật + Apple CarPlay Simulator |
 | `/fastUIReview <session>` | Xem lại video đã quay |
-| `/testAmplitude <plan.xlsx> [nhóm/event]` | So event Amplitude của app với file tracking plan, chạy app trên Simulator hoặc iPhone cắm cáp, trả bảng PASS/FAIL. Cần `python3 -m pip install --user openpyxl pillow`. Chi tiết: `amplitude-tracking-test/GUIDE.md`. Khi test UI bình thường bằng `/fastSimulatorTest` hoặc `/fastDeviceTest`, agent hỏi một lần trước khi chạy có kiểm luôn Amplitude không; đồng ý thì lần chạy giữ log app (`--app-log`) và báo cáo có thêm bảng event |
+| `/testAmplitude <plan.xlsx> [nhóm/event]` | So event Amplitude của app với file tracking plan, chạy app trên Simulator hoặc iPhone cắm cáp, trả bảng PASS/FAIL. Không cần cài thêm gì. Chi tiết: `amplitude-tracking-test/GUIDE.md`. Khi test UI bình thường bằng `/fastSimulatorTest` hoặc `/fastDeviceTest`, agent hỏi một lần trước khi chạy có kiểm luôn Amplitude không; đồng ý thì lần chạy giữ log app (`--app-log`) và báo cáo có thêm bảng event |
 | (tự động) | Mỗi lần chạy flow PASS, và lần `--before` fail đúng bước kiểm tra, được chép ra `~/Desktop/<project> <ticket>/`: ảnh ghép có chú thích, video nén, ảnh lẻ trong `source/`. Merge PR xong thì tự xoá folder đó |
 | `fastEvidenceSheet <spec.json>` | Dựng lại ảnh ghép sau khi sửa `source/sheet.json` (đổi thứ tự, chú thích, ảnh) |
 | `fastUIClean [--project <root>] [--maps] [--max-dd-gb N] [--yes]` | Liệt kê dung lượng rồi (với `--yes`) xoá cache fast UI: runner iPhone, helper, lock, session, output của project và DerivedData của repo đã mất; `--max-dd-gb N` chọn thêm cache repo ít dùng nhất vượt giới hạn. Không đụng evidence trên Desktop, bỏ qua thứ đang chạy. Xong việc, agent tự hỏi một lần có muốn xoá cache không (kèm dung lượng), chỉ xoá khi bạn đồng ý |

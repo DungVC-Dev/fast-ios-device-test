@@ -8,14 +8,18 @@ project facts below their intro; when you change a fact, change it in both. `GEM
 The slash commands (`/fastSimulatorTest`, `/fastDeviceTest`, `/fastCarPlayTest`, `/fastUIReview`, `/testAmplitude`), the
 `fast-ios-device-test`, `fast-ios-device-test-setup`, `iphone-duo-swiftui` and `amplitude-tracking-test` skills, and the `ui-explorer` subagent are what this repo *ships*. After
 `./install.sh --link`, edits to them apply at once; restart Claude Code only to pick up a new or
-renamed command, skill or subagent. Apple skill text is never committed: `scripts/xcode_skills.py`
-exports it from a local Xcode on explicit request.
+renamed command, skill or subagent; rebuild the program (`./install.sh --link` again) after editing
+`native/`. Apple skill text is never committed: `fast-ios-device-test xcode-skills` exports it from a
+local Xcode on explicit request.
 
 ## Project overview
 
 `fast-ios-device-test` — fast iOS UI-flow verification for AI agents. It ships as the npm package
 `fast-ios-device-test` (`npx fast-ios-device-test` installs it), plugins for Claude Code, Codex and
 Antigravity, a Gemini CLI extension, and a release zip. macOS only; needs Xcode 26 or 27.
+Everything is one Rust program, `fast-ios-device-test` (`native/`): the name it is called by picks
+the engine (every launcher is a link to it), and subcommands cover the rest. There is no Python.
+npm and the zip ship it prebuilt (universal arm64 + x86_64); a git clone builds it with `cargo`.
 
 - `/fastSimulatorTest` drives an app on Simulator through a JSON flow (project-managed AXe is
   pinned in `vendor/tools.json` and installed under `~/.local/share/axe`),
@@ -33,10 +37,11 @@ Antigravity, a Gemini CLI extension, and a release zip. macOS only; needs Xcode 
   `fastEvidenceSheet`, `fastUIClean`, `fastUIReport`, and `fastUITest` (legacy alias of
   `fastSimulatorTest`).
 - `/testAmplitude` (Claude Code only) checks Amplitude events against a tracking-plan xlsx. It is
-  self-contained in `amplitude-tracking-test/` with its own Simulator and iPhone runners, which keep
-  their own cache, port, process name and bundle id apart from `fastDeviceTest`'s. It needs
-  openpyxl and Pillow. The package ships no app's flows and no company or app names
-  (`scripts/test_amplitude_tracking.py` checks that).
+  `fast-ios-device-test amplitude plan|static|key|run|device|match` (`native/src/amplitude/`) with
+  its own Simulator and iPhone runners (iPhone runner project in `amplitude-tracking-test/`), which
+  keep their own cache, port, process name and bundle id apart from `fastDeviceTest`'s. It needs
+  nothing extra. The package ships no app's flows and no company or app names (a test in
+  `native/src/amplitude/` checks that).
 
 User-facing docs: `README.md` (English), `GUIDE.md` (Vietnamese, for testers), `SETUP.md`
 (step-by-step setup an agent can follow), `CHANGELOG.md`.
@@ -45,56 +50,60 @@ User-facing docs: `README.md` (English), `GUIDE.md` (Vietnamese, for testers), `
 
 | Path | What |
 |---|---|
-| `scripts/fast_ui.py` | Simulator flow engine (`--record`, `--session`) |
-| `scripts/tool_manager.py` | Installs/updates required AXe and optional baguette; skips healthy pins; stdlib only |
-| `scripts/fast_device.py` | Physical-iPhone engine |
-| `scripts/fast_carplay.py` | Mixed phone + CarPlay engine (`doctor`, display presets, sim/hardware) |
+| `native/` | The Rust crate (`Cargo.toml`, `Cargo.lock` committed). `src/main.rs` picks the engine from argv[0] or the first argument |
+| `native/src/simulator/` | Simulator flow engine (`fastSimulatorTest`, `--record`, `--session`) |
+| `native/src/runner.rs`, `native/src/runner/` | Physical-iPhone engine (`fastDeviceTest`) |
+| `native/src/carplay.rs` | Mixed phone + CarPlay engine (`doctor`, display presets, sim/hardware) |
+| `native/src/guard.rs` | Checks `do` requests (destructive steps, shapes) for both engines |
+| `native/src/media.rs` | Video re-encode, one-final-clip rule; `native/helpers/*.swift` are its Swift helpers |
+| `native/src/evidence.rs` | PR evidence folder on the Desktop, captioned sheet (`fastEvidenceSheet`) |
+| `native/src/uimap.rs`, `clean.rs`, `report.rs`, `review.rs` | `fastUIMap`, `fastUIClean`, `fastUIReport`, `fastUIReview` |
+| `native/src/tools.rs` | `tools install|update [axe|baguette|all]`: required AXe and optional baguette; skips healthy pins |
+| `native/src/update.rs`, `native/src/auto_update.rs` | `update-check` (daily notices, clone checks, tool status) and `auto-update on|off|status|--run` (patch/minor-only launchd updater); all fast* engines share its exclusion lock |
+| `native/src/xcode_skills.rs` | `xcode-skills`: exports Apple agent skills from a local Xcode; Apple text never enters the repo/package |
+| `native/src/package.rs` | `package-marketplaces`: clean Codex, Antigravity and Gemini CLI marketplace ZIPs under `build/plugin-packages/` |
+| `native/src/amplitude/` | `/testAmplitude`'s `amplitude` subcommands |
+| `native/src/unit_test.rs`, `scripts/fast_device_test.sh`, `scripts/fastUnitTest.command.md.disabled` | Experimental on-device XCTest runner (`fast-ios-device-test fastUnitTest`); not installed as a command |
+| Unit tests | `#[cfg(test)]` modules beside the code; `native/tests/` runs install.sh, npm/install.js, the workflows' contracts and the Swift runner logic |
+| `scripts/runner_logic_checks.swift` | Pure-logic checks for the runner, compiled by `native/tests/repo.rs` (skipped without `swiftc`) |
 | `device-runner/` | XCUITest runner app. The `.xcodeproj` is committed; after editing `project.yml` run `cd device-runner && xcodegen generate` |
-| `amplitude-tracking-test/` | `/testAmplitude` scripts, its own runner (generated with xcodegen at run time) and `GUIDE.md`; skill in `skills/amplitude-tracking-test/`, command in `commands/testAmplitude.md`. Not in the Codex/Antigravity/Gemini packages |
-| `scripts/fast_guard.py` | Checks `do` requests (destructive steps, shapes) for both engines |
-| `scripts/fast_media.py` | Video re-encode, one-final-clip rule |
-| `scripts/fast_evidence.py`, `scripts/fast_evidence_sheet.py` | PR evidence folder on the Desktop, captioned sheet |
-| `scripts/fast_ui_map.py`, `scripts/fast_ui_clean.py`, `scripts/fast_ui_report.py`, `scripts/fast_ui_review.py` | `fastUIMap`, `fastUIClean`, `fastUIReport`, `fastUIReview` |
-| `scripts/test_*.py` | Unit tests, one file per module |
-| `scripts/runner_logic_checks.swift` | Pure-logic checks for the runner, compiled by `test_fast_ui.RunnerLogicTests` (skipped without `swiftc`) |
-| `scripts/shims/swiftlint` | No-op SwiftLint used to skip linting in test builds |
-| `scripts/fastUnitTest`, `scripts/fast_device_test.sh`, `scripts/fastUnitTest.command.md.disabled` | Experimental on-device XCTest runner; not installed as a command |
-| `bin/` | Repo-local symlinks to `scripts/` for the plugin install. `install.sh` does not use them: it links `scripts/*.py` into `~/.local/bin` itself |
+| `amplitude-tracking-test/` | `/testAmplitude`'s iPhone runner project (generated with xcodegen at run time) and `GUIDE.md`; skill in `skills/amplitude-tracking-test/`, command in `commands/testAmplitude.md`. Not in the Codex/Antigravity/Gemini packages |
+| `bin/` | `bin/fast-ios-device-test` (built by `install.sh`, git-ignored; shipped prebuilt by npm and the zip) and repo-local launcher links to it for the plugin install. `install.sh` links `~/.local/bin/<launcher>` to the program itself |
 | `skills/fast-ios-device-test/` | The skill (`SKILL.md` + `references/device.md`, `review.md`, `usage.md`): how an agent *uses* the tool |
 | `skills/fast-ios-device-test-setup/` | Setup and environment verification skill (`SKILL.md`) |
 | `skills/iphone-duo-swiftui/` | Bundled company skill and reusable SwiftUI components for iPhone Duo |
-| `scripts/xcode_skills.py` | Exports Apple agent skills from a local Xcode; Apple text never enters the repo/package |
 | `scripts/setup_repo_rules.sh` | Dry-run/apply GitHub rebase-only rules, required CI checks and npm environment |
-| `commands/` | Slash commands `fastSimulatorTest`, `fastDeviceTest`, `fastCarPlayTest`, `fastUIReview` |
+| `commands/` | Slash commands `fastSimulatorTest`, `fastDeviceTest`, `fastCarPlayTest`, `fastUIReview`, `testAmplitude` |
 | `agents/ui-explorer.md` | Haiku subagent for long step-by-step searches (experimental) |
-| `install.sh` | Installer: copy/link/check/uninstall, pinned-tool flags and `--xcode-skills`; normal copies enable daily auto-update, `--link` does not |
+| `install.sh` | Installer: builds the program in a clone, copy/link/check/uninstall, pinned-tool flags and `--xcode-skills`; normal copies enable daily auto-update, `--link` does not |
 | `npm/install.js` | `npx` entry: install, clean, updates, `auto-update on|off|status` and `xcode-skills`; refuses `--link` |
-| `scripts/fast_update.py`, `scripts/fast_auto_update.py` | Daily notices/clone checks plus the patch/minor-only launchd updater; all fast* engines share its exclusion lock |
 | `.claude-plugin/` | Plugin + marketplace manifests |
 | `plugin.json`, `.agents/plugins/` | Portable Codex plugin manifest + repo marketplace catalog |
 | `.antigravity-plugin/`, `gemini-extension.json` | Antigravity plugin manifest + Gemini CLI extension manifest |
 | `assets/fast-ios-device-test.png` | Shared Codex/Antigravity marketplace icon |
 | `vendor/` | `tools.json` pins AXe + baguette; only AXe's smaller archive is vendored; licences included |
-| `release.sh`, `make-zip.sh`, `.github/workflows/` | Release, zip, npm publish, upstream sync, managed-tool update PR |
-| `scripts/package_marketplaces.py` | Clean Codex, Antigravity and Gemini CLI marketplace ZIPs under `build/plugin-packages/` |
+| `release.sh`, `make-zip.sh`, `.github/workflows/` | Release, zip, npm publish (builds the universal program), upstream sync, managed-tool update PR |
 
 ## Commands
 
 Run each in a subshell so the working directory does not change between commands.
 
 ```bash
-# All tests — must pass before any commit (same discovery release.sh runs).
-# Pillow-dependent modules skip cleanly when Pillow is not installed.
-(cd scripts && python3 -m unittest discover -p 'test_*.py')
+# All tests — must pass before any commit (same as release.sh and CI). Swift checks skip without
+# swiftc, the npm tests without node.
+cargo test --manifest-path native/Cargo.toml
+
+# Build the program into bin/ (what install.sh does in a clone when it is missing or stale)
+cargo build --release --manifest-path native/Cargo.toml && cp native/target/release/fast-ios-device-test bin/
 
 # Build clean provider ZIPs; validate the Antigravity staging folder with agy
-python3 scripts/package_marketplaces.py
+bin/fast-ios-device-test package-marketplaces
 agy plugin validate --strict build/plugin-packages/stage/antigravity
 
 # Install from this clone for local testing, then verify (last line must be CHECK OK)
 ./install.sh --link && ./install.sh --check
 
-# Build the release zip next to the repo folder
+# Build the release zip next to the repo folder (needs bin/fast-ios-device-test)
 ./make-zip.sh
 ```
 
@@ -105,23 +114,26 @@ instead of probing it. Only run it with a documented flag (`--link`, `--check`, 
 per-tool install/update flags, `--xcode-skills`, `--uninstall`) or no flag. To test the installer without
 touching the user's setup, point it elsewhere with `FAST_IOS_INSTALL_DIR`, `FAST_IOS_BIN_DIR`,
 `FAST_IOS_AXE_DIR`, `FAST_IOS_BAGUETTE_DIR`, `CLAUDE_SKILLS_DIR`, `CLAUDE_COMMANDS_DIR`, `CLAUDE_AGENTS_DIR`, `CODEX_HOME`,
-`CODEX_SKILLS_DIR`, `CODEX_PLUGIN_CACHE` and `ANTIGRAVITY_SKILLS_DIR` (`scripts/test_install.py`
+`CODEX_SKILLS_DIR`, `CODEX_PLUGIN_CACHE` and `ANTIGRAVITY_SKILLS_DIR` (`native/tests/install.rs`
 does this). The installer never creates a Codex or Antigravity skill link. It repairs a dangling
 link or re-points one into another verified copy of this tool, preserves links managed elsewhere,
 removes only verified tool links on uninstall, and `--check` fails on a broken one.
 
-After `./install.sh --link`, edits to `scripts/`, `skills/`, `commands/` and `agents/` take effect at once.
+After `./install.sh --link`, edits to `skills/`, `commands/` and `agents/` take effect at once; edits
+to `native/` after the next `./install.sh --link` (it rebuilds the stale program).
 
 ## Conventions
 
-- Python 3 standard library only in the engines; Pillow is optional (video review, evidence
-  sheets) and must degrade gracefully when missing.
-- Any behaviour change gets a test in the matching `scripts/test_*.py`.
+- Rust only (no Python anywhere): errors as `Result<T, String>`, no new crates without need; the
+  program must not depend on anything the user has to install besides Xcode.
+- Any behaviour change gets a test beside the code (`#[cfg(test)]`) or in `native/tests/`.
 - Keep the docs in step with the code: when a command, flag or action changes, update
   `skills/fast-ios-device-test/` (what agents read), `README.md`, and `GUIDE.md`/`SETUP.md` when
   they cover it. When commands change, also update the descriptions in `.claude-plugin/`.
-- A new launcher needs a `link` line and a `chmod` entry in `install.sh`, a `bin/` symlink, and
-  its files covered by `package.json` `files` (the npm package ships only what is listed there).
+- A new launcher needs an arm in `engine()` in `native/src/main.rs`, a `link` line (to
+  `$HERE/bin/fast-ios-device-test`) in `install.sh` and its `LAUNCHERS` list, and a `bin/` symlink to
+  `fast-ios-device-test`. New non-program files must be covered by `package.json` `files` (the npm
+  package ships only what is listed there).
 - Write every user-visible change under `## Unreleased` at the top of `CHANGELOG.md` (add that
   heading under `# Changelog` if it is missing; `release.sh` refuses to run without it).
 - Do not edit `.github/upstream-sha` by hand. When `UPSTREAM_REPO` is set, the sync-upstream

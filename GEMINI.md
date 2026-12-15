@@ -11,7 +11,7 @@ loaded twice.
 
 - The slash commands in `commands/` and the `ui-explorer` subagent in `agents/` are written for
   Claude Code. The Antigravity source manifest is `.antigravity-plugin/plugin.json`; build its
-  clean marketplace bundle with `python3 scripts/package_marketplaces.py`, then validate and install
+  clean marketplace bundle with `bin/fast-ios-device-test package-marketplaces` (after `./install.sh --link` built it), then validate and install
   `build/plugin-packages/stage/antigravity` (`agy plugin install build/plugin-packages/stage/antigravity`).
 - `skills/fast-ios-device-test/SKILL.md`, `skills/fast-ios-device-test-setup/SKILL.md`, and
   `skills/iphone-duo-swiftui/SKILL.md` are standard Agent Skills. Antigravity loads them from the
@@ -20,7 +20,7 @@ loaded twice.
   by `gemini-extension.json`. Locally exported `apple-app-resizability` and `apple-liquid-glass`
   skills complement code changes but are never packaged.
 - Antigravity has no Claude slash commands; drive every engine through the CLI launchers in
-  `~/.local/bin` (or `scripts/*.py`):
+  `~/.local/bin` (all links to the one program `fast-ios-device-test`):
   - **Simulator:** `fastSimulatorTest <flow.json> [--reuse-app] [--record]`; explore live screens with
     `fastSimulatorTest start <draft.json>`, `fastSimulatorTest do '<action>'`, `fastSimulatorTest labels`,
     and `fastSimulatorTest save <flow.json>`; shut down with `fastSimulatorTest shutdown [--simulator <udid>]`.
