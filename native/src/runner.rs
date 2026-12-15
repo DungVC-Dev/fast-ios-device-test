@@ -307,7 +307,7 @@ fn own_steps(report: &mut Value, written: &[Value], actions: &[Value], origin: &
 
 /// Keeps the runner's trail for the screen map, and out of the report.
 fn save_trail(report: &mut Value) {
-    let trail = report.as_object_mut().and_then(|r| r.remove("trail"));
+    let trail = report.as_object_mut().and_then(|r| r.shift_remove("trail"));
     if let Some(Value::Array(trail)) = trail.filter(truthy) {
         crate::uimap::record(&trail, "device");
     }
@@ -315,7 +315,7 @@ fn save_trail(report: &mut Value) {
 
 /// Moves the pictures out of an answer into a folder.
 pub(crate) fn save_screenshots(answer: &mut Value, folder: &Path) -> Result<Vec<PathBuf>> {
-    let shots = answer.as_object_mut().and_then(|a| a.remove("screenshots")).unwrap_or_default();
+    let shots = answer.as_object_mut().and_then(|a| a.shift_remove("screenshots")).unwrap_or_default();
     let mut saved = Vec::new();
     for shot in shots.as_array().into_iter().flatten() {
         let name = file_name(&shown(&shot["name"]));
@@ -330,7 +330,7 @@ pub(crate) fn save_screenshots(answer: &mut Value, folder: &Path) -> Result<Vec<
 
 /// Moves a dump's nodes out of a result into <name>-ui.json.
 fn save_dump(result: &mut Value, folder: &Path) -> Result<Option<PathBuf>> {
-    let Some(nodes) = result.as_object_mut().and_then(|r| r.remove("nodes")).filter(|n| !n.is_null()) else { return Ok(None) };
+    let Some(nodes) = result.as_object_mut().and_then(|r| r.shift_remove("nodes")).filter(|n| !n.is_null()) else { return Ok(None) };
     let name = match &result["name"] {
         n if truthy(n) => file_name(&shown(n)),
         _ => format!("step-{:02}", result["step"].as_u64().unwrap_or(0)),
@@ -660,9 +660,9 @@ fn prepare_flow(spec: &Value, appearance: Option<&str>, size: Option<&str>) -> R
     if let Some(appearance) = appearance {
         setup.insert("appearance".into(), json!(appearance));
     }
-    let own = setup.remove("content_size");
+    let own = setup.shift_remove("content_size");
     let size = size.or(own.as_ref().and_then(Value::as_str)).filter(|s| !s.is_empty());
-    let mut arguments = match setup.remove("preferences") {
+    let mut arguments = match setup.shift_remove("preferences") {
         Some(Value::Object(preferences)) => device::preference_arguments(&preferences)?,
         _ => Vec::new(),
     };
@@ -852,7 +852,7 @@ fn run_flow(a: &Arguments) -> Result<i32> {
             video = filed.clip;
             match &video {
                 Some(clip) => report["video"] = json!(clip),
-                None => drop(report.as_object_mut().and_then(|r| r.remove("video"))),
+                None => drop(report.as_object_mut().and_then(|r| r.shift_remove("video"))),
             }
         }
         write(&report)?;
@@ -1054,6 +1054,13 @@ mod tests {
         let saved = save_screenshots(&mut answer, &dir.0).unwrap();
         assert_eq!(saved, ["general.png", "step-02.png", "Upper.PNG"].map(|n| dir.0.join(n)));
         assert!(answer.get("screenshots").is_none());
+        // Keys keep their order, as a Python dict does after a pop: `--json` and metrics.json print them so.
+        let mut report = json!({"screenshots": [], "status": "pass", "results": [{"step": 3, "nodes": [], "screenshot": "a"}], "trail": []});
+        save_screenshots(&mut report, &dir.0).unwrap();
+        save_dumps(&mut report, &dir.0).unwrap();
+        let keys = |v: &Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+        assert_eq!(keys(&report), ["status", "results", "trail"]);
+        assert_eq!(keys(&report["results"][0]), ["step", "screenshot", "path"]);
         let dumps = save_dumps(&mut answer, &dir.0).unwrap();
         assert_eq!(dumps, ["wifi-ui.json", "step-03-ui.json"].map(|n| dir.0.join(n)));
         assert_eq!(answer["results"][0], json!({"step": 2, "name": "wifi", "path": dumps[0]}));

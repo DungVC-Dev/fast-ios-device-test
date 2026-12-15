@@ -12,7 +12,7 @@ pub(crate) fn flatten(tree: Value, into: &mut Vec<Value>) {
     match tree {
         Value::Object(mut node) => {
             let named = ["type", "AXLabel", "children"].iter().any(|k| node.contains_key(*k));
-            let children = node.remove("children");
+            let children = node.shift_remove("children");
             if named {
                 into.push(Value::Object(node));
             }
@@ -212,7 +212,7 @@ pub(crate) fn selector_of(action: &Value, default_type: Option<&str>) -> Value {
 pub(crate) fn without(selector: &Value, key: &str) -> Value {
     let mut selector = selector.clone();
     if let Some(m) = selector.as_object_mut() {
-        m.remove(key);
+        m.shift_remove(key);
     }
     selector
 }
