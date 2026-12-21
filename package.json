@@ -1,0 +1,58 @@
+{
+  "name": "fast-ios-device-test",
+  "version": "2.4.0",
+  "description": "Fast iOS UI-flow verification for AI coding agents: Simulator, physical-iPhone and CarPlay flows, video review, and PR evidence.",
+  "bin": {
+    "fast-ios-device-test": "npm/install.js"
+  },
+  "files": [
+    "npm/",
+    "install.sh",
+    "bin/fast-ios-device-test",
+    "scripts/fast_device_test.sh",
+    "skills/",
+    "commands/",
+    "agents/",
+    "assets/",
+    "!assets/readme/**",
+    "device-runner/",
+    "amplitude-tracking-test/",
+    "vendor/",
+    ".agents/",
+    ".antigravity-plugin/",
+    ".claude-plugin/",
+    "plugin.json",
+    "gemini-extension.json",
+    "GEMINI_EXTENSION.md",
+    "README.md",
+    "GUIDE.md",
+    "SETUP.md",
+    "CHANGELOG.md",
+    "!**/.DS_Store",
+    "!**/xcuserdata/**"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DungVC-Dev/fast-ios-device-test.git"
+  },
+  "homepage": "https://github.com/DungVC-Dev/fast-ios-device-test",
+  "author": "DungVC",
+  "keywords": [
+    "claude-code",
+    "claude-skill",
+    "codex-plugin",
+    "antigravity-plugin",
+    "gemini-cli-extension",
+    "ios",
+    "xcode",
+    "simulator",
+    "xctest",
+    "ui-test"
+  ],
+  "scripts": {
+    "release": "bash release.sh"
+  }
+}
