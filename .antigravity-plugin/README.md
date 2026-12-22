@@ -10,7 +10,7 @@ one-pose-per-row recordings. The agent never needs to click Device Hub directly.
 
 The plugin bundles `iphone-duo-swiftui` for fold-aware SwiftUI code changes, `fast-ios-device-test`
 for UI testing, and `fast-ios-device-test-setup` for environment readiness.
-Run `npx fast-ios-device-test xcode-skills` to export Apple's `apple-app-resizability` guidance
+Run `fast-ios-device-test xcode-skills` to export Apple's `apple-app-resizability` guidance
 without redistributing Apple content (`--docs liquid-glass` exports `apple-liquid-glass`; `--list`
 shows other locally available Xcode skills).
 
@@ -18,7 +18,8 @@ shows other locally available Xcode skills).
 
 - macOS with Xcode 26 or 27
 - Xcode 27.1 for iPhone Duo
-- The `fast-ios-device-test` program (`npx fast-ios-device-test` installs it prebuilt; no Python)
+- The `fast-ios-device-test` program (the repository and its release zip ship it prebuilt; no Python,
+  no Node.js; npm is no longer used)
 - A development profile that includes the target iPhone for physical-device runs
 
 ## Quick Setup
@@ -27,13 +28,14 @@ shows other locally available Xcode skills).
    ```bash
    agy plugin install https://github.com/DungVC-Dev/fast-ios-device-test
    ```
-2. Install the CLI launchers and required AXe dependency:
+2. Install the CLI launchers and required AXe dependency (copied to `~/.local/share/fast-ios-device-test`;
+   the clone can be deleted afterwards):
    ```bash
-   npx fast-ios-device-test
+   git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh
    ```
 3. Verify readiness:
    ```bash
-   npx fast-ios-device-test --check
+   fast-ios-device-test check
    ```
    Setup is complete when the last line reports `CHECK OK`.
 

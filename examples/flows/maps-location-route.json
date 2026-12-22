@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "name": "smoke-maps-location-route",
+  "app": {"bundle_id": "com.apple.Maps", "prebuilt": true, "simulator": "fast-ios-device-test smoke"},
+  "setup": {
+    "relaunch": true,
+    "optional_permission_labels": ["Allow While Using App", {"title_contains": "widgets", "tap": "Don’t Allow"}]
+  },
+  "actions": [
+    {"type": "set_permission", "action": "grant", "service": "location"},
+    {"type": "set_location", "latitude": 37.3349, "longitude": -122.009},
+    {"type": "launch"},
+    {"type": "tap_label", "label": "Not Now", "optional": true, "timeout": 5},
+    {"type": "tap_alert", "button": "Allow While Using App", "system": true, "optional": true},
+    {"type": "tap_label", "label": "Tracking", "timeout": 10},
+    {"type": "pause", "seconds": 3},
+    {"type": "screenshot", "name": "01-point.png"},
+    {"type": "set_location", "route": [[37.3349, -122.009], [37.3318, -122.0312], [37.3230, -122.0322]], "speed_kmh": 300},
+    {"type": "pause", "seconds": 10},
+    {"type": "screenshot", "name": "02-route-moving.png"},
+    {"type": "set_location", "route": [[37.3230, -122.0322], [37.3236, -122.0390]], "speed_kmh": 120, "wait": true},
+    {"type": "screenshot", "name": "03-route-done.png"},
+    {"type": "set_location", "scenario": "Freeway Drive"},
+    {"type": "pause", "seconds": 5},
+    {"type": "screenshot", "name": "04-scenario.png"},
+    {"type": "set_location", "clear": true}
+  ]
+}

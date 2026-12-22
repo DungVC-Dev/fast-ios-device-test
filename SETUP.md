@@ -13,8 +13,8 @@ ls -l ~/.local/bin/fastDeviceTest
 A link means the tool is installed: its target is `<folder>/bin/fast-ios-device-test` (older
 versions: `<folder>/scripts/fast_device.py`), and
 `<folder>` is the install folder (not always `~/fast-ios-device-test`). Use that folder wherever
-this document says `~/fast-ios-device-test`; to upgrade, `git -C <folder> pull` (when it is a git
-clone) and `<folder>/install.sh --link`. Then go to step 3. No such file: start at step 1.
+this document says `~/fast-ios-device-test`; to upgrade, run `fast-ios-device-test update` (a clone
+linked with `--link`: `git -C <folder> pull` and `<folder>/install.sh --link`). Then go to step 3. No such file: start at step 1.
 
 ## 1. Xcode
 
@@ -29,33 +29,39 @@ Expected: a path inside an `Xcode.app` and `Xcode 26.x` or `27.x`. If it prints
 ## 2. Install
 
 ```bash
-npx fast-ios-device-test
+git clone https://github.com/DungVC-Dev/fast-ios-device-test
+fast-ios-device-test/install.sh
 ```
 
-Expected: `link: …` lines, `program self-test: OK`,
-`auto-update: on (daily; turn off: npx fast-ios-device-test auto-update off)` and `done.` To
-upgrade immediately later, run `npx fast-ios-device-test update`; it also updates installed Codex,
-Claude Code, Antigravity and Gemini plugins. No
-Node.js (`npx: command not found`), or the user wants to edit the tool: clone instead:
+Expected: `copy: … -> ~/.local/share/fast-ios-device-test`, `link: …` lines,
+`program self-test: OK`,
+`auto-update: on (daily; turn off: fast-ios-device-test auto-update off)` and `done.` The clone
+can be deleted afterwards: the tool runs from the copy. To upgrade immediately later, run
+`fast-ios-device-test update`; it also updates installed Codex, Claude Code, Antigravity and Gemini
+plugins. npm is no longer used (the npm package was removed): installs and updates come from the
+GitHub repository and its releases. Without git: download `fast-ios-device-test-X.Y.Z.zip` from
+https://github.com/DungVC-Dev/fast-ios-device-test/releases/latest, unzip it, run its `install.sh`
+(no flag).
+
+The repository and the zip ship the program `bin/fast-ios-device-test` prebuilt (universal arm64 +
+x86_64): no Rust, Node.js or Python is needed. Only a clone of the source (it has `native/`) builds
+it with Rust's `cargo`, and stops with `error: … cargo is not installed` without it.
+
+To edit the skills or commands, keep a clone and link it instead of copying:
 
 ```bash
 git clone https://github.com/DungVC-Dev/fast-ios-device-test.git ~/fast-ios-device-test
 ~/fast-ios-device-test/install.sh --link
 ```
 
-A clone builds the program `bin/fast-ios-device-test` from `native/` with Rust's `cargo` (first
-build about a minute; again only when `native/` changes). No `cargo`: install.sh stops with
-`error: … cargo is not installed`; install Rust from https://rustup.rs, or use `npx`, whose
-package ships the program prebuilt. Nothing else is needed: no Python.
-
 Already cloned: run
-`git -C ~/fast-ios-device-test pull` and the same `install.sh --link`. Without git: download the
-release zip, unzip it, run its `install.sh` (no flag).
+`git -C ~/fast-ios-device-test pull` and the same `install.sh --link`.
 
 A normal install enables a per-user daily launchd job. It automatically applies patch/minor
-versions, reports a new major for manual review, skips when a fast* run is active, and rotates
+versions (it downloads the release zip, checks it and runs its `install.sh`), reports a new major for
+manual review, skips when a fast* run is active, and rotates
 `~/Library/Logs/fast-ios-device-test-update.log` near 1 MB. Manage it with
-`npx fast-ios-device-test auto-update on|off|status`; `FAST_IOS_NO_AUTO_UPDATE=1` skips enabling it.
+`fast-ios-device-test auto-update on|off|status`; `FAST_IOS_NO_AUTO_UPDATE=1` skips enabling it.
 `FAST_IOS_NO_UPDATE_CHECK=1` disables every network check. A `--link` clone does not enable the job
 unless explicitly asked, and an enabled job only logs the clone's git pull advice.
 
@@ -65,18 +71,19 @@ links both bundled skills into `~/.claude/skills`, the slash commands into `~/.c
 subagent into `~/.claude/agents` and the launchers into `~/.local/bin`.
 
 For iPhone Duo code changes, optionally export Apple's current app-resizability skill from the
-locally installed Xcode: `npx fast-ios-device-test xcode-skills`. Apple content stays under the
+locally installed Xcode: `fast-ios-device-test xcode-skills`. Apple content stays under the
 agent skill directories and is not shipped by this project. Use `xcode-skills --list`,
 `--skill <name>`, and `--remove` to manage other Xcode skills. `--check` reports exports for
 information only.
 
-The tools have a locked-dependency update path: `npx fast-ios-device-test update-tools`, or
-`./install.sh --update-tools` in a clone (per-tool variants also exist). It verifies downloaded
+The tools have a locked-dependency update path: `fast-ios-device-test tools update all`, or
+`./install.sh --update-tools` in a clone (per-tool variants also exist: `tools update axe`,
+`tools update baguette`). It verifies downloaded
 binaries, rewrites version/URL/SHA-256 pins and AXe's offline tarball, then reinstalls. baguette's
-large arm64 asset is downloaded, never committed or packed into npm; LICENSE/NOTICE remain beside it.
+large arm64 asset is downloaded, never committed or packed into a release; LICENSE/NOTICE remain beside it.
 An offline, blocked-GitHub or Intel Mac continues without baguette because only the upcoming
 `fastCarPlayTest` needs it. Matching healthy pins are reused; install baguette later with
-`./install.sh --install-baguette`.
+`fast-ios-device-test tools install baguette`.
 
 That is all Claude Code needs. Any other agent also needs the skill installed for it; this
 installer does not do that:
@@ -86,11 +93,12 @@ installer does not do that:
 | Codex | `codex plugin marketplace add DungVC-Dev/fast-ios-device-test` then `codex plugin add fast-ios-device-test@fast-ios-device-test` |
 | Antigravity | `agy plugin install https://github.com/DungVC-Dev/fast-ios-device-test` |
 | Gemini CLI | `gemini extensions install https://github.com/DungVC-Dev/fast-ios-device-test --auto-update` |
+| Claude Code (optional: the installer already linked the skills and commands) | `claude plugin marketplace add DungVC-Dev/fast-ios-device-test` then `claude plugin install fast-ios-device-test@fast-ios-device-test` |
 
 ## 3. Check
 
 ```bash
-npx fast-ios-device-test --check      # or ~/fast-ios-device-test/install.sh --check for a clone
+fast-ios-device-test check      # or ~/fast-ios-device-test/install.sh --check for a clone
 ```
 
 Expected last line: `CHECK OK`. The `axe-pin=` line shows the pinned, local and latest release
@@ -102,7 +110,7 @@ names what to fix. The `auto-update:` line reports on/off and the last daily res
 | `xcode` | step 1 |
 | `axe-<pinned version>`, `baguette-<pinned version>` or wrapper | rerun the matching `install.sh --install-…` (or `--install-tools`) |
 | a launcher, `skill`, `iphone-duo-swiftui skill`, `ui-explorer agent` | rerun `install.sh --link` |
-| `fast-ios-device-test program` | a clone: rerun `install.sh --link` (needs `cargo`); otherwise `npx fast-ios-device-test` |
+| `fast-ios-device-test program` | a source clone: rerun `install.sh --link` (needs `cargo`); otherwise install again: `git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh` |
 | `… (broken link)`: a link whose clone was moved or deleted (a `broken link:` line names it) | rerun `install.sh --link` from the clone you keep |
 | `codex <skill> (broken link)` | rerun `install.sh --link` (it re-points a dangling Codex or Antigravity link), or relink by hand (README, "Development install") |
 | `codex <skill> (empty plugin)` | `codex plugin add fast-ios-device-test@fast-ios-device-test`, then restart Codex |
@@ -133,6 +141,11 @@ simulator and, on Xcode 27, opens Device Hub (Xcode's simulator window) by itsel
 nothing to open by hand. Allow a minute. Shut it down afterwards if the user
 does not need it: `xcrun simctl shutdown <udid>`. Save the UDID for later as
 `FAST_SIMULATOR=<udid>` if the user wants a default.
+
+A fuller check of the device commands (location route, push, status bar, text size, contrast,
+`open_url`) runs the sample flows in `examples/flows/` on a Simulator it creates and deletes
+itself: the one-liner is in `skills/fast-ios-device-test/references/usage.md`, "Sample flows and
+the smoke test". It takes about three minutes and touches no other Simulator.
 
 App builds use one DerivedData per git repository under
 `~/Library/Caches/fast-ios-device-test/dd/<repo-key>/`, shared by all worktrees. Normal flows omit
@@ -218,23 +231,22 @@ git fetch origin
 git rebase origin/main
 ```
 
-The required checks are `history`, `test` and `consistency`; finish accepted work with a rebase
+There is no CI: run the tests on the Mac before you push. Before a release, also run the sample-flow smoke
+test above (section 5) from the source clone. Finish accepted work with a rebase
 merge so main stays linear. Agents do not push, merge, tag, release or publish unless the
 maintainer explicitly asks.
 
-The publish workflow targets a GitHub Environment named `npm`. A maintainer must create it and
-set a required reviewer—declaring `environment: npm` in YAML does not itself enforce approval.
-Repository administrators can preview all recommended settings without changing GitHub, then
-apply them once:
+Releases are GitHub Releases of the public repository, created by `release.sh` from the private
+source repository; there are no Actions and no npm environment. Repository administrators can
+preview the recommended settings without changing GitHub, then apply them once:
 
 ```bash
 scripts/setup_repo_rules.sh --dry-run
-scripts/setup_repo_rules.sh --apply --maintainer <github-login>
+scripts/setup_repo_rules.sh --apply
 ```
 
 Add `--include-admins` if branch protection should also bind administrators. The script is
-idempotent; it enables only rebase merging, deletes merged head branches, protects `main`, and
-creates or updates the reviewer-gated `npm` environment.
+idempotent; it enables only rebase merging, deletes merged head branches and protects `main`.
 
 ## Troubleshooting
 

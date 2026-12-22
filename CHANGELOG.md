@@ -1,5 +1,49 @@
 # Changelog
 
+## 2.5.0 — 2026-12-22
+
+- **More device commands in Simulator flows.** `set_location` takes a `route`
+  (`[[lat, lon], …]`, `speed_kmh`, `update_interval` / `update_distance`): the location keeps moving
+  while the later steps run, or the step waits for the end with `"wait": true`; or a `scenario`
+  (`City Run`, `City Bicycle Ride`, `Freeway Drive`, `Apple`). A route still moving is cleared when
+  the run ends, a failed or killed one too. `push` (the old `push_notification` still works) takes
+  `bundle_id`, default the flow's app; an Apple app that refuses it on a fresh Simulator is opened once and
+  pushed again. `status_bar` takes `preset: "clean"` (9:41, full bars,
+  charged 100 %). New `set_content_size` and `increase_contrast` change the text size and Increase
+  Contrast mid-flow and are put back at the end; `add_media` adds photos, videos or vCards to the
+  Simulator's library (they stay).
+- On an iPhone, a `set_location` `route` with `"wait": true` runs as one point a second (at most
+  120); without `wait`, a `scenario`, `push`, `set_content_size`, `increase_contrast` and
+  `add_media` are refused before the runner is reached, with the reason.
+- `examples/flows/` ships sample flows on Apple's apps (Maps, Settings, Safari, Messages) for these
+  commands, with a one-liner that runs them all on a fresh Simulator as a smoke test before a
+  release.
+- **Installs and updates come from GitHub; the npm package is removed.** Install with
+  `git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh`
+  (it copies the tool to `~/.local/share/fast-ios-device-test`; the clone can be deleted), or unzip
+  `fast-ios-device-test-X.Y.Z.zip` from the repository's GitHub Releases and run its `install.sh`.
+  Agent plugins install from the same repository as before. An install made with `npx` cannot
+  update itself any more: install once again this way.
+- What `npx fast-ios-device-test <command>` did is now a subcommand of the installed program:
+  `fast-ios-device-test update` (the latest release, then each agent's plugin), `check`
+  (`--device <name>` too), `uninstall`, `clean`, `auto-update on|off|status`,
+  `tools update all|axe|baguette` and `xcode-skills`; `fast-ios-device-test --version` prints the
+  version.
+- `update` and the daily updater download the release zip with curl, check that its
+  `bin/fast-ios-device-test` is the expected version, run its `install.sh` and clean up. A plain
+  clone of the public repository fast-forwards to the release tag instead when it has no local
+  changes. The latest version comes from the `releases/latest` redirect (no GitHub API, so no
+  rate limit); GitHub updates it about a minute after a release. Patch and minor releases still
+  apply by themselves, majors only notify, and linked clones are still left to git.
+- A copy made by `install.sh` from a git clone no longer keeps the clone's `.git`, so it updates
+  from releases and a later `install.sh` can replace it.
+- The source repository is private; each release goes to the public repository
+  `DungVC-Dev/fast-ios-device-test` (only what ships) and its GitHub Releases. CI is removed:
+  nothing runs in GitHub Actions, the publish workflow is gone. The package ships only
+  `scripts/fast_device_test.sh` of `scripts/`.
+- The release zip keeps `bin/`'s launcher links as links instead of copies of the program.
+
+
 ## 2.4.0 — 2026-12-15
 
 - **No Python needed any more.** Every launcher (`fastSimulatorTest`, `fastUITest`,

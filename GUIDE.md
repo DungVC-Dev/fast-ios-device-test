@@ -15,41 +15,53 @@ Intel hoặc đang offline vẫn cài tool bình thường và có thể chạy 
 Cài hai phần:
 
 1. **Bộ chạy trên Mac** (engine, AXe, baguette tùy chọn, các lệnh `fast…`), dùng chung cho mọi agent:
-   `npx fast-ios-device-test`. Bản cài thường tự bật job launchd hằng ngày và in
-   `auto-update: on (daily; turn off: npx fast-ios-device-test auto-update off)`. Job tự áp dụng
-   bản vá/bản minor và cập nhật plugin Codex, Claude Code, Antigravity, Gemini; bản major chỉ báo để
-   người dùng chạy thủ công. Xem/tắt/bật bằng `npx fast-ios-device-test auto-update status|off|on`.
+   ```bash
+   git clone https://github.com/DungVC-Dev/fast-ios-device-test
+   fast-ios-device-test/install.sh
+   ```
+   `install.sh` chép tool vào `~/.local/share/fast-ios-device-test` (xoá bản clone sau đó cũng được)
+   và link các lệnh cùng `fast-ios-device-test` vào `~/.local/bin`. Không dùng git thì tải
+   `fast-ios-device-test-X.Y.Z.zip` ở trang [Releases](https://github.com/DungVC-Dev/fast-ios-device-test/releases/latest),
+   giải nén và chạy `install.sh` trong đó (không thêm cờ). Tool không còn dùng npm (gói npm đã gỡ):
+   cài và cập nhật đều lấy từ repo GitHub này.
+   Bản cài thường tự bật job launchd hằng ngày và in
+   `auto-update: on (daily; turn off: fast-ios-device-test auto-update off)`. Job tự áp dụng
+   bản vá/bản minor (tải file zip của release trên GitHub) và cập nhật plugin Codex, Claude Code,
+   Antigravity, Gemini; bản major chỉ báo để người dùng chạy thủ công. Xem/tắt/bật bằng
+   `fast-ios-device-test auto-update status|off|on`.
    `FAST_IOS_NO_AUTO_UPDATE=1` lúc cài sẽ không bật job; `--link` cũng không tự bật vì clone cập nhật
-   bằng git. Cập nhật ngay: `npx fast-ios-device-test update`. Khi có bản mới,
+   bằng git. Cập nhật ngay: `fast-ios-device-test update`. Khi có bản mới,
    `fastSimulatorTest`/`fastDeviceTest` in một dòng `update available: …` (tối đa một lần mỗi ngày,
    tắt toàn bộ kiểm tra mạng bằng `FAST_IOS_NO_UPDATE_CHECK=1`). Job bỏ lượt nếu đang có lệnh fast*
    chạy và ghi log xoay vòng ở `~/Library/Logs/fast-ios-device-test-update.log`. Với Claude Code, lệnh này đã cài luôn
    hai skill `fast-ios-device-test`, `iphone-duo-swiftui`, các lệnh `/fastSimulatorTest`,
    `/fastDeviceTest`, `/fastCarPlayTest`, `/fastUIReview`, `/testAmplitude` và subagent.
-   Khi sửa code cho Duo, có thể chạy `npx fast-ios-device-test xcode-skills` để xuất thêm skill
-   `apple-app-resizability` từ Xcode đang cài. Nội dung Apple chỉ nằm trên máy, không có trong repo/npm.
-   Cập nhật các tool như dependency đã khóa: `npx fast-ios-device-test update-tools` (hoặc
-   `update-axe` / `update-baguette`); lệnh này tải release mới nhất, kiểm checksum + version,
+   Khi sửa code cho Duo, có thể chạy `fast-ios-device-test xcode-skills` để xuất thêm skill
+   `apple-app-resizability` từ Xcode đang cài. Nội dung Apple chỉ nằm trên máy, không có trong repo hay release.
+   Cập nhật các tool như dependency đã khóa: `fast-ios-device-test tools update all` (hoặc
+   `tools update axe` / `tools update baguette`); lệnh này tải release mới nhất, kiểm checksum + version,
    cập nhật pin rồi cài lại local.
 2. **Skill cho agent khác** (bộ chạy ở bước 1 không cài phần này):
    - Codex: `codex plugin marketplace add DungVC-Dev/fast-ios-device-test` rồi
      `codex plugin add fast-ios-device-test@fast-ios-device-test`
    - Antigravity: `agy plugin install https://github.com/DungVC-Dev/fast-ios-device-test`
    - Gemini CLI: `gemini extensions install https://github.com/DungVC-Dev/fast-ios-device-test --auto-update`
+   - Claude Code (không bắt buộc, bước 1 đã cài skill và lệnh): `claude plugin marketplace add DungVC-Dev/fast-ios-device-test`
+     rồi `claude plugin install fast-ios-device-test@fast-ios-device-test`
 
 Claude Code không cho marketplace bên thứ ba tự opt-in bằng manifest: trong `/plugin`, mở
 **Marketplaces**, chọn `fast-ios-device-test`, rồi **Enable auto-update**. Codex không có công tắc
 auto-update riêng; job hằng ngày của tool chạy cặp refresh/install đã kiểm chứng.
 
-Kiểm tra: `npx fast-ios-device-test --check`, dòng cuối phải là `CHECK OK`. Lệnh này cũng báo khi
+Kiểm tra: `fast-ios-device-test check`, dòng cuối phải là `CHECK OK`. Lệnh này cũng báo khi
 version AXe pin/local/latest không khớp; baguette thiếu/cũ chỉ được báo là tùy chọn, không làm
 `CHECK OK` thất bại, đồng thời in trạng thái và kết quả gần nhất của auto-update. Lệnh cũng báo khi skill của Codex hoặc Antigravity bị hỏng (link trỏ
 vào thư mục đã xoá, plugin rỗng). Sau đó thoát
 rồi mở lại agent.
 
-Dọn cache và bản build khi test (tool vẫn còn): `npx fast-ios-device-test clean --project <thư mục project> --yes` (không có `--yes` chỉ liệt kê). Gỡ tool khỏi máy: `npx fast-ios-device-test --uninstall` (cache và `build/` vẫn giữ, muốn xoá thì chạy `clean` trước).
+Dọn cache và bản build khi test (tool vẫn còn): `fast-ios-device-test clean --project <thư mục project> --yes` (không có `--yes` chỉ liệt kê). Gỡ tool khỏi máy: `fast-ios-device-test uninstall` (cache và `build/` vẫn giữ, muốn xoá thì chạy `clean` trước).
 
-**Tự cài (để sửa tool):**
+**Tự cài (để sửa skill, lệnh):**
 
 1. Mở Terminal, chạy:
    ```bash
@@ -57,9 +69,9 @@ Dọn cache và bản build khi test (tool vẫn còn): `npx fast-ios-device-tes
    ~/fast-ios-device-test/install.sh --link
    ~/fast-ios-device-test/install.sh --check          # dòng cuối phải là CHECK OK
    ```
-   Bản clone cần Rust (`cargo`, cài ở https://rustup.rs): `install.sh` tự build chương trình
-   `bin/fast-ios-device-test` từ `native/` khi chưa có hoặc cũ hơn mã nguồn. Bản `npx` và file zip
-   đã có sẵn chương trình, không cần Rust. Không cần Python.
+   Repo đã có sẵn chương trình `bin/fast-ios-device-test` (build sẵn), không cần Rust hay Python.
+   Chỉ bản clone mã nguồn (có `native/`) mới cần Rust (`cargo`, cài ở https://rustup.rs): khi đó
+   `install.sh` tự build chương trình từ `native/` khi chưa có hoặc cũ hơn mã nguồn.
    Dùng Codex hoặc Antigravity thì link skill từ bản clone (README, mục "Development install"):
    `ln -sfn ~/fast-ios-device-test/skills/fast-ios-device-test ~/.codex/skills/fast-ios-device-test`
    hoặc `~/.gemini/config/skills/fast-ios-device-test`; làm tương tự cho thư mục
@@ -68,9 +80,7 @@ Dọn cache và bản build khi test (tool vẫn còn): `npx fast-ios-device-tes
 
 Cập nhật bản mới: `git -C ~/fast-ios-device-test pull && ~/fast-ios-device-test/install.sh --link`.
 Giữ nguyên thư mục `~/fast-ios-device-test` vì skill và lệnh trỏ vào đó (dời hoặc xoá thư mục thì
-`--check` báo `broken link`; chạy lại `install.sh --link` từ bản clone mới). Không dùng git thì tải
-zip ở trang [Releases](https://github.com/DungVC-Dev/fast-ios-device-test/releases), giải nén và chạy
-`install.sh` trong đó (không thêm cờ).
+`--check` báo `broken link`; chạy lại `install.sh --link` từ bản clone mới).
 
 ## iPhone thật
 
@@ -133,6 +143,18 @@ Agent tự chọn giữa viết flow (để chạy lại, chạy nhiều máy, q
   (xoá, Return, mũi tên, Cmd+…), nút Home/âm lượng, thanh trượt; riêng iPhone thêm pinch, xoay hai
   ngón, xoay ngang/dọc, bánh xe chọn giờ, chạm hai ngón. Simulator không làm được pinch, xoay,
   bánh xe; iPhone không lắc máy được: tool báo rõ thay vì làm sai.
+- Lệnh điều khiển máy trong flow (Simulator), tool tự trả lại như cũ khi chạy xong: giả lập GPS
+  (một điểm; một lộ trình `"route": [[lat, lon], …]` với `speed_kmh`, vị trí tiếp tục di chuyển
+  trong khi các bước sau chạy, thêm `"wait": true` thì chờ đi hết; hoặc kịch bản có sẵn `City Run`,
+  `Freeway Drive`), gửi push (`{"type":"push","payload":{…}}`, mặc định gửi cho app đang test),
+  thanh trạng thái sạch 9:41 cho ảnh chụp (`{"type":"status_bar","preset":"clean"}`), cỡ chữ
+  (`set_content_size`), Increase Contrast (`increase_contrast`), giao diện sáng/tối, quyền. Thêm
+  ảnh/video vào thư viện bằng `add_media` (ảnh ở lại máy). Trên iPhone thật: GPS một điểm, và lộ
+  trình chỉ khi có `"wait": true`; push, status bar, cỡ chữ giữa flow, contrast, `add_media` chỉ có
+  trên Simulator, tool báo rõ.
+- Flow mẫu trên app của Apple (Maps, Settings, Safari, Messages) nằm trong `examples/flows/`; trước
+  mỗi bản phát hành chạy hết chúng trên một Simulator mới bằng lệnh một dòng trong
+  `examples/flows/README.md` (Simulator tạo riêng rồi xoá, không đụng máy khác).
 - Thời gian: một bước `do` khoảng 2 giây trên iPhone, 3 giây trên Simulator; một flow trên
   iPhone khoảng 7 giây khi runner đang chạy (lần đầu ~15–20 giây).
 - Runner trên iPhone tự tắt sau 5 phút rảnh; agent luôn `stop` khi xong (giải phóng máy, không

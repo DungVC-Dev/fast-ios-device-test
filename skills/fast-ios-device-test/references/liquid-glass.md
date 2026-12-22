@@ -161,5 +161,5 @@ details:
 
 If `apple-liquid-glass` has been exported from the local Xcode, read its framework-specific
 references for code changes. Export it from local Xcode using
-`npx fast-ios-device-test xcode-skills --docs liquid-glass`. Apple text stays in that local skill
+`fast-ios-device-test xcode-skills --docs liquid-glass`. Apple text stays in that local skill
 and is not shipped by this repo.

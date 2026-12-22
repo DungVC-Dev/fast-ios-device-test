@@ -78,7 +78,8 @@ One run per simulator: a run holds a lock on its UDID, and a second run (or a se
 on the same simulator fails at once with `simulator busy: … is running <flow> (pid …)`
 (`FAST_UI_LOCK_WAIT=<seconds>` waits instead). Every change a run makes to the simulator is
 journalled beside that lock and undone in teardown: seeded preferences, the app (terminated),
-appearance, content size, location, status bar, permissions granted with `set_permission`.
+appearance, content size, Increase Contrast, location (a route still moving too), status bar,
+permissions granted with `set_permission`. Media added with `add_media` stays in the library.
 SIGTERM / SIGHUP / Ctrl-C still run teardown and write `metrics.json` with
 `status=interrupted` (exit 130). A run killed with SIGKILL leaves the journal dirty; the next
 run on that simulator prints `WARN dirty=1 … repaired …` and undoes it before starting.
@@ -278,10 +279,13 @@ engine cannot do an action it fails with a message naming the one that can. Colu
 | `activate` | brings the app (or `app`) to the front without relaunching | ✓ | ✓ |
 | `orientation` (earlier `set_orientation`) | `value` (or `orientation`): `portrait`, `portrait_upside_down`, `landscape_left`, `landscape_right` | – | ✓ |
 | `set_appearance` | `light` / `dark`, mid-flow | ✓ | ✓ |
-| `set_location` | `latitude`, `longitude`, or `clear: true` | ✓ | ✓ (iOS 16.4+) |
+| `set_location` | `latitude`, `longitude`; or `route` (`[[lat, lon], …]`, 2+ points) with `speed_kmh` (72), `update_interval` (s) / `update_distance` (m) and `wait`; or `scenario` (`City Run`, `City Bicycle Ride`, `Freeway Drive`, `Apple`); or `clear: true`. Result `route_meters`, `route_seconds` | ✓ | point, `clear`, route with `wait: true` (iOS 16.4+) |
 | `set_permission` | `service` (`photos`, `camera`, `location`, `contacts`, `microphone`, …), `action` (required) `grant`/`revoke`/`reset` | ✓ | `reset` only |
-| `push_notification` | `title`/`body`, or a whole APNs `payload`; `app` | ✓ | – |
-| `status_bar` | `time`, `battery_level`, `battery_state`, `wifi_bars`, `cellular_bars`, `data_network`, `operator_name`, …, or `clear: true` | ✓ | – |
+| `push` (or `push_notification`) | a whole APNs `payload`, or `title`/`body`; `bundle_id` (default the flow's app; `app` too) | ✓ | – |
+| `status_bar` | `preset: "clean"` (9:41, full bars, charged 100 %), `time`, `battery_level`, `battery_state`, `wifi_bars`, `cellular_bars`, `data_network`, `operator_name`, …, or `clear: true`; keys beside `preset` win | ✓ | – |
+| `set_content_size` | `size`: a `simctl ui content_size` name or its short form (`ax-l`, `xs`, …), mid-flow | ✓ | – (use `setup.content_size`) |
+| `increase_contrast` | `on`: true/false | ✓ | – |
+| `add_media` | `path` or `paths`: photos, videos, live photos or vCards (absolute, `~/`, or relative to the current folder) added to the Simulator's library | ✓ | – |
 | `set_clipboard` / `assert_clipboard` | `text` / `equals`, `contains`, … | ✓ | ✓ |
 | `open_url` | `url` | ✓ | ✓ (iOS 16.4+) |
 | `duo` | `pose`: `closed`, `open`, `book`, `tabletop`; optional `orientation`: `portrait`, `landscape` (Xcode 27.1 iPhone Duo) | ✓ | – |
@@ -314,7 +318,20 @@ What the Simulator needs, measured on Xcode 27.0 with AXe 1.8 and iOS 27:
 - SwiftUI `.draggable` / `.dropDestination` never lifts on the Simulator (a 1.5 s hold
   included); drag-and-drop between views needs the iPhone. Home Screen icons do move with
   `drag`.
-- `push_notification` fails until the app has notification permission; the error says so.
+- `push` (`push_notification`) fails until the app has notification permission; the error says so.
+  Of Apple's apps, Messages and Settings accept one without asking (`"bundle_id":
+  "com.apple.MobileSMS"` shows a Messages banner over any app). On a fresh iOS 27.0 Simulator an
+  Apple app can answer "not authorized" until it has run once: the step then opens it, brings the
+  flow's app back to the front and pushes again (about 3 s more). Take the `screenshot` with `"stable": false` within ~4 s,
+  before the banner leaves.
+- A `set_location` `route` starts and the flow goes on while the location moves (one update a
+  second); a later `set_location` replaces it, and the run clears it at the end. With `"wait":
+  true` the step sleeps for the route's length at `speed_kmh` plus 1.5 s. A `scenario` never
+  ends, so it takes no `wait`. Maps follows the moving location once its `Tracking` button is
+  tapped; its first launch shows a "Get Notified" sheet (`Not Now`) and may ask to share the
+  location with its widgets (`{"title_contains": "widgets", "tap": "Don’t Allow"}`).
+- Safari's web content is not in AXe's tree on iOS 26.5: prove an `open_url` page with
+  `assert_value` on the `Address` `TextField` (its value is the host) and a `screenshot`.
 - `simctl pbcopy` exits 0 but leaves an iOS 27 simulator's pasteboard empty, so
   `set_clipboard` fails there with that message; use an Xcode 26 simulator or the iPhone.
 - `double_tap` sends both taps in one AXe session, which is a double tap only while AXe
@@ -483,7 +500,7 @@ only when they differ (`NOTE installed the current build … over the older one 
 If an `axe` call fails with a SimulatorKit/PrivateFrameworks error, the selected Xcode may need a
 newer AXe. `install.sh --check` compares the version pinned in `vendor/tools.json` with the local
 copy under `~/.local/share/axe`; `install.sh --install-axe` restores that exact verified pin and
-`npx fast-ios-device-test update-axe` updates it only when the user requests that change. On
+`fast-ios-device-test tools update axe` updates it only when the user requests that change. On
 Xcode 27 AXe also needs Device Hub running; the engine opens it when it is not.
 
 For a new task, generate the smallest temporary flow containing only its
@@ -655,6 +672,29 @@ outcome of each case.
 - Every cell is checked first; one FAIL line lists every missing shot together with the
   shots that run does have. Success prints `SHEET cells=… size=WxH kb=… tokens≈… path=file://…`.
   Read the sheet back before handing it over.
+
+## Sample flows and the smoke test
+
+`examples/flows/` (shipped, also in the install folder `~/.local/share/fast-ios-device-test`)
+holds flows that drive only Apple's apps and exercise the device commands:
+
+| Flow | What it shows |
+|---|---|
+| `maps-location-route.json` | Maps: a point, a `route` that keeps moving, a route with `wait: true`, the `Freeway Drive` scenario |
+| `push-notification.json` | A `push` to Messages, its banner over Settings |
+| `settings-status-bar-accessibility.json` | Settings: `status_bar` `preset: "clean"`, dark, `set_content_size` `ax-l`, `increase_contrast` |
+| `safari-open-url.json` | `open_url` into Safari, the address bar checked |
+
+They name the Simulator `fast-ios-device-test smoke`. Before a release, run them all on a fresh
+one, from the folder that holds `examples/` (it is created, then shut down and deleted however the
+runs end; evidence is not filed on the Desktop):
+
+```bash
+(set -e; U=$(xcrun simctl create "fast-ios-device-test smoke" "iPhone 17"); trap 'xcrun simctl shutdown "$U" 2>/dev/null; xcrun simctl delete "$U"' EXIT; xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null; for f in examples/flows/*.json; do FAST_EVIDENCE=0 fastSimulatorTest "$PWD/$f" --artifacts-root "${TMPDIR:-/tmp}/fast-smoke" || exit 1; done)
+```
+
+Each flow prints `PASS task=smoke-…`; the first FAIL stops the loop. A source clone without an
+install runs `bin/fast-ios-device-test fastSimulatorTest` instead of `fastSimulatorTest`.
 
 ## Matrix: appearance and Dynamic Type
 

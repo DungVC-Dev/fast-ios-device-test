@@ -11,15 +11,16 @@ For Liquid Glass code changes, also use `apple-liquid-glass` when that local Xco
 installed; this repo ships only the test derivation guide, never Apple's source documentation.
 
 Before the first run, confirm that `fastSimulatorTest` and `fastDeviceTest` are on `PATH`. If they
-are missing, use the bundled `fast-ios-device-test-setup` skill or run `npx fast-ios-device-test`
-and require its final `CHECK OK` before continuing. A run that ends with `update available: …`
+are missing, use the bundled `fast-ios-device-test-setup` skill (it installs from
+https://github.com/DungVC-Dev/fast-ios-device-test; npm is no longer used) and require the final
+`CHECK OK` of `fast-ios-device-test check` before continuing. A run that ends with `update available: …`
 (at most once a day): tell the user once, at the end of the task; never update mid-task. Normal
 installs enable a daily patch/minor updater; inspect it with
-`npx fast-ios-device-test auto-update status` and never change its setting unless the user asks.
+`fast-ios-device-test auto-update status` and never change its setting unless the user asks.
 The runtime uses required project-pinned AXe and optional baguette under `~/.local/share` before
 PATH copies. A missing baguette is expected unless CarPlay support is needed and does not fail
-`CHECK OK`; install it with `install.sh --install-baguette`. Only run
-`npx fast-ios-device-test update-tools` when the user asks to update dependencies.
+`CHECK OK`; install it with `fast-ios-device-test tools install baguette`. Only run
+`fast-ios-device-test tools update all` when the user asks to update dependencies.
 
 ## Which tool
 
@@ -102,9 +103,13 @@ Everything the engine needs is in the flow; there is no per-project config.
 - Beyond taps and swipes: `long_press`, `double_tap`, `drag`, `back`, `edge_swipe`,
   `pull_to_refresh`, `type_text` into a named field (`clear: true`), `clear_text`, `press_key`,
   `dismiss_keyboard`, `set_switch`, `set_slider`, `set_picker`, `tap_alert`, `assert_value`,
-  `assert_count`, `press_button`, `set_location`, `set_permission`, `push_notification`,
-  `status_bar`, clipboard; on the iPhone also `pinch`, `rotate`, `two_finger_tap`,
-  `two_finger_drag`, `orientation`. Keys and which engine runs what: the table in
+  `assert_count`, `press_button`, `set_location` (a point, a moving `route` with `speed_kmh`
+  and `wait`, or a `scenario`), `set_permission`, `push` (`bundle_id`, `payload`), `status_bar`
+  (`preset: "clean"` for screenshots), `set_content_size`, `increase_contrast`, `add_media`,
+  clipboard (location, status bar, text size and contrast are put back when the run ends); on
+  the iPhone also `pinch`, `rotate`, `two_finger_tap`, `two_finger_drag`, `orientation`. Sample
+  flows on Apple's apps and the release smoke test: `examples/flows/` (usage.md, "Sample flows
+  and the smoke test"). Keys and which engine runs what: the table in
   [references/usage.md](references/usage.md#gestures-keyboard-controls-assertions-and-device-state).
   Prove a control changed with `assert_value`, not by the tap succeeding.
 - **iPhone Duo (Xcode 27.1):** use `"simulator": "iPhone Duo"`. A step

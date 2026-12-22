@@ -4,7 +4,7 @@ Gửi file tracking plan (xlsx) cho Claude, Claude tự kiểm tra event Amplitu
 
 ## Cài đặt (một lần)
 
-`/testAmplitude` cài cùng fast-ios-device-test (`npx fast-ios-device-test`, hoặc `./install.sh` trong bản clone), không cần cài thêm gì. Các bước chạy bằng lệnh `fast-ios-device-test amplitude …` (`plan`, `static`, `key`, `run`, `device`, `match`).
+`/testAmplitude` cài cùng fast-ios-device-test (`git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh`, hoặc `./install.sh --link` trong bản clone để sửa), không cần cài thêm gì. Các bước chạy bằng lệnh `fast-ios-device-test amplitude …` (`plan`, `static`, `key`, `run`, `device`, `match`).
 
 Thoát rồi mở lại Claude Code.
 

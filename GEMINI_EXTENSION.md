@@ -2,14 +2,15 @@
 
 Use the bundled `fast-ios-device-test` skill for iOS Simulator, iPhone Duo, physical-iPhone, and
 CarPlay UI-flow verification. If its launchers are not available on `PATH`, use the bundled
-`fast-ios-device-test-setup` skill or run `npx fast-ios-device-test` and verify with
-`npx fast-ios-device-test --check` before running a flow. Do not treat this extension as a release,
+`fast-ios-device-test-setup` skill or run
+`git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh` and
+verify with `fast-ios-device-test check` before running a flow (npm is no longer used). Do not treat this extension as a release,
 archive, or full XCTest-suite runner.
 
 Install this extension with native automatic updates enabled:
 `gemini extensions install https://github.com/DungVC-Dev/fast-ios-device-test --auto-update`.
 An existing install updates immediately with `gemini extensions update fast-ios-device-test`;
-`npx fast-ios-device-test update` also invokes that command when Gemini CLI is available.
+`fast-ios-device-test update` also invokes that command when Gemini CLI is available.
 
 Gemini CLI has no Claude slash commands; drive every engine through the CLI launchers in `~/.local/bin`:
 
@@ -38,7 +39,7 @@ fastDeviceTest /path/to/flow.json [--device <name|udid>] [--record]
 
 For iPhone Duo code changes, use the bundled `iphone-duo-swiftui` skill. If Apple's locally exported
 `apple-app-resizability` skill is installed, use it alongside the bundled skill. Export it from the
-user's local Xcode with `npx fast-ios-device-test xcode-skills` (list with `--list`).
+user's local Xcode with `fast-ios-device-test xcode-skills` (list with `--list`).
 
 For verification, use Xcode 27.1 and the installed `fastSimulatorTest` launcher. Put
 `"simulator":"iPhone Duo"` in the flow; the engine selects Xcode 27.1, boots it, and opens
@@ -73,7 +74,7 @@ fastSimulatorTest flow.json --appearance light --session liquid-glass
 fastSimulatorTest flow.json --appearance dark --session liquid-glass
 fastSimulatorTest flow.json --content-size accessibility-extra-extra-extra-large --session liquid-glass
 ```
-Export local Apple Liquid Glass guides with `npx fast-ios-device-test xcode-skills --docs liquid-glass`.
+Export local Apple Liquid Glass guides with `fast-ios-device-test xcode-skills --docs liquid-glass`.
 
 ## 6. Review recorded runs (`fastUIReview`)
 

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "name": "smoke-push-notification",
+  "app": {"bundle_id": "com.apple.Preferences", "prebuilt": true, "simulator": "fast-ios-device-test smoke"},
+  "setup": {"relaunch": true},
+  "actions": [
+    {"type": "wait", "label": "General", "timeout": 15},
+    {"type": "push", "bundle_id": "com.apple.MobileSMS",
+     "payload": {"aps": {"alert": {"title": "fast smoke test", "body": "A simulated push"}, "sound": "default"}}},
+    {"type": "pause", "seconds": 1.5},
+    {"type": "screenshot", "name": "01-banner.png", "stable": false}
+  ]
+}

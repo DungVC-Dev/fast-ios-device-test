@@ -4,7 +4,7 @@
   <p><strong>Tell your coding agent what to verify. Get a PASS/FAIL and evidence you can review.</strong></p>
 
   <p>
-    <a href="https://www.npmjs.com/package/fast-ios-device-test"><img alt="npm version" src="https://img.shields.io/npm/v/fast-ios-device-test?style=flat-square&logo=npm&color=CB3837"></a>
+    <a href="https://github.com/DungVC-Dev/fast-ios-device-test/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/DungVC-Dev/fast-ios-device-test?style=flat-square&logo=github&color=CB3837"></a>
     <img alt="macOS" src="https://img.shields.io/badge/macOS-only-111111?style=flat-square&logo=apple">
     <img alt="Xcode 26 or 27" src="https://img.shields.io/badge/Xcode-26%20%7C%2027-147EFB?style=flat-square&logo=xcode&logoColor=white">
     <a href="#license-and-credits"><img alt="License and credits" src="https://img.shields.io/badge/license-see%20credits-6E7781?style=flat-square"></a>
@@ -40,17 +40,25 @@
 ### 1. Install the runtime
 
 ```bash
-npx fast-ios-device-test
-npx fast-ios-device-test --check
+git clone https://github.com/DungVC-Dev/fast-ios-device-test
+fast-ios-device-test/install.sh
+fast-ios-device-test check
 ```
+
+`install.sh` copies the tool to `~/.local/share/fast-ios-device-test` (the clone can be deleted
+afterwards) and links the launchers and `fast-ios-device-test` into `~/.local/bin`. Without git,
+download `fast-ios-device-test-X.Y.Z.zip` from the
+[latest release](https://github.com/DungVC-Dev/fast-ios-device-test/releases/latest), unzip it and run
+its `install.sh`. npm is no longer used: the npm package was removed, and installs and updates come
+from this GitHub repository.
 
 This installs the launchers, required AXe, and optional CarPlay tool `baguette`. Every launcher is
 a link to one prebuilt program, `fast-ios-device-test` (Rust, universal arm64 + x86_64); no Python,
-Pillow or other runtime is needed. Tool versions and
+Node.js, Pillow or other runtime is needed. Tool versions and
 SHA-256 checksums are pinned in [`vendor/tools.json`](vendor/tools.json). Homebrew is not required.
 It also installs the bundled `fast-ios-device-test` and `iphone-duo-swiftui` skills for Claude Code,
 and enables a daily per-user updater. Disable it with
-`npx fast-ios-device-test auto-update off` or skip it at install time with
+`fast-ios-device-test auto-update off` or skip it at install time with
 `FAST_IOS_NO_AUTO_UPDATE=1`.
 
 ### 2. Connect your agent
@@ -62,10 +70,10 @@ The runtime gives you the engines. The plugin or extension teaches your agent ho
 | **Codex** | `codex plugin marketplace add DungVC-Dev/fast-ios-device-test`<br>`codex plugin add fast-ios-device-test@fast-ios-device-test` | Restart Codex |
 | **Antigravity** | `agy plugin install https://github.com/DungVC-Dev/fast-ios-device-test` | `agy plugin list`, restart Antigravity |
 | **Gemini CLI** | `gemini extensions install https://github.com/DungVC-Dev/fast-ios-device-test --auto-update` | Restart Gemini CLI |
-| **Claude Code** | `/plugin marketplace add DungVC-Dev/fast-ios-device-test`<br>`/plugin install fast-ios-device-test@fast-ios-device-test` | Optional, see below |
+| **Claude Code** | `claude plugin marketplace add DungVC-Dev/fast-ios-device-test`<br>`claude plugin install fast-ios-device-test@fast-ios-device-test`<br>(or `/plugin marketplace add …` and `/plugin install …` inside Claude Code) | Optional, see below |
 
 > [!NOTE]
-> **Claude Code needs no plugin.** `npx fast-ios-device-test` already links both bundled skills, the slash
+> **Claude Code needs no plugin.** `install.sh` already links both bundled skills, the slash
 > commands and the subagent into `~/.claude`. Add the plugin only if you want to manage it with
 > `/plugin`; with both, Claude Code lists the skill and the commands twice.
 
@@ -101,33 +109,40 @@ Antigravity **Customizations → Marketplace**.
 </details>
 
 <details>
-<summary>Update or check a clone</summary>
+<summary>Update, check or remove</summary>
 
 ```bash
-npx fast-ios-device-test update
-npx fast-ios-device-test auto-update status
-npx fast-ios-device-test auto-update on|off
-npx fast-ios-device-test update-tools
-npx fast-ios-device-test xcode-skills
-./install.sh --check
+fast-ios-device-test update                      # latest GitHub release, then each agent's plugin
+fast-ios-device-test auto-update status
+fast-ios-device-test auto-update on|off
+fast-ios-device-test tools update all            # or: tools update axe | tools update baguette
+fast-ios-device-test xcode-skills
+fast-ios-device-test check                       # the installed copy's install.sh --check
+fast-ios-device-test clean [--project <root>] [--maps] --yes
+fast-ios-device-test uninstall
 ```
 
+`update` downloads the release zip
+(`…/releases/download/vX.Y.Z/fast-ios-device-test-X.Y.Z.zip`), checks it and runs its `install.sh`;
+a clone of this repository instead fast-forwards to the release tag when it has no local changes.
+The latest version is the one `https://github.com/DungVC-Dev/fast-ios-device-test/releases/latest`
+redirects to (GitHub takes about a minute after a release to update it).
 A normal install enables the launchd job by default and prints
-`auto-update: on (daily; turn off: npx fast-ios-device-test auto-update off)`. It updates the
+`auto-update: on (daily; turn off: fast-ios-device-test auto-update off)`. It updates the
 runtime plus installed Codex, Claude Code, Antigravity and Gemini plugins once a day. Patch and
 minor releases apply automatically; major releases only produce a notice for manual review. A
 running `fastSimulatorTest`, `fastDeviceTest`, or `fastCarPlayTest` makes that day's job skip, and
 the log is kept at `~/Library/Logs/fast-ios-device-test-update.log` (rotated near 1 MB).
 Development `--link` installs stay on git and do not enable the job automatically.
-A clone's `install.sh` builds the program `bin/fast-ios-device-test` from `native/` with `cargo`
+A source clone's `install.sh` builds the program `bin/fast-ios-device-test` from `native/` with `cargo`
 when it is missing or older than `native/` (install Rust from https://rustup.rs first); run
 `cargo test --manifest-path native/Cargo.toml` for the tests.
 
 A missing `baguette` does not fail the check. Install its verified pin only when needed with
-`./install.sh --install-baguette`.
+`fast-ios-device-test tools install baguette`.
 The `xcode-skills` command exports Apple's `app-resizability` skill from your own Xcode into the
 agent skill directories already managed by the installer. Apple content is never included in this
-repository or npm package. Use `xcode-skills --list`, `--skill <name>`, or `--remove` for other
+repository or its releases. Use `xcode-skills --list`, `--skill <name>`, or `--remove` for other
 local Xcode skills and cleanup.
 
 </details>
@@ -207,6 +222,14 @@ Run by hand: `fastSimulatorTest flow.json --record --session <name>`. Step by st
 `fastSimulatorTest start <draft.json>`, `fastSimulatorTest do '<action-json>'`,
 `fastSimulatorTest labels`, then `fastSimulatorTest save <flow.json>`.
 </details>
+
+Flows also change the Simulator itself, and the run puts it back afterwards: GPS (a point, a route
+the location keeps moving along, `{"type": "set_location", "route": [[37.33, -122.01], [37.32, -122.03]], "speed_kmh": 40}`,
+or Apple's `City Run` / `Freeway Drive` scenarios), a push notification (`{"type": "push",
+"payload": {…}}`), a clean 9:41 status bar for screenshots (`{"type": "status_bar", "preset":
+"clean"}`), text size, Increase Contrast, appearance, permissions, and photos added to the
+library (`add_media`, which stays). `examples/flows/` has sample flows on Apple's own apps and the
+one-liner that runs them all on a fresh Simulator as a smoke test.
 
 ### `/fastDeviceTest`: physical iPhone
 
@@ -398,7 +421,7 @@ the agent writes and runs for you.
 <details>
 <summary><strong>Does this require Homebrew or Python?</strong></summary>
 
-No. The tool is one Rust program; npm and the release zip ship it prebuilt, and a git clone builds
+No. The tool is one Rust program; the public repository and its release zip ship it prebuilt, and a source clone builds
 it with `cargo` (install Rust from https://rustup.rs) when `install.sh` runs. The installer manages a checksum-verified AXe pin under `~/.local/share/axe`. It installs
 optional `baguette` under `~/.local/share/baguette` for CarPlay Simulator runs.
 
@@ -426,7 +449,7 @@ a disposable simulator named `agent-tmp-*`.
 Install Xcode 27.1's additional components and iOS runtime. Allow the terminal or agent under
 **System Settings → Privacy & Security → Accessibility** so Device Hub can change pose.
 For code changes, use the bundled `iphone-duo-swiftui` skill. Optionally run
-`npx fast-ios-device-test xcode-skills` to add Apple's `apple-app-resizability` guidance from your
+`fast-ios-device-test xcode-skills` to add Apple's `apple-app-resizability` guidance from your
 local Xcode without redistributing it.
 
 </details>
@@ -439,7 +462,7 @@ local Xcode without redistributing it.
 | Path | Purpose |
 |---|---|
 | `native/` | The Rust program `fast-ios-device-test`: every engine, report, installer helper and `/testAmplitude` |
-| `bin/` | The built program (`install.sh` builds it in a clone; npm and the zip ship it) and launcher links to it |
+| `bin/` | The built program (`install.sh` builds it in a source clone; the public repository and the zip ship it) and launcher links to it |
 | `device-runner/` | Cached XCUITest runner project |
 | `skills/fast-ios-device-test/` | Agent skill, examples, and detailed action reference |
 | `skills/iphone-duo-swiftui/` | Fold-aware SwiftUI skill, components, references, and Device Hub fallback |

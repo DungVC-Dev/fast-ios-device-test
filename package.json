@@ -1,12 +1,9 @@
 {
   "name": "fast-ios-device-test",
-  "version": "2.4.0",
-  "description": "Fast iOS UI-flow verification for AI coding agents: Simulator, physical-iPhone and CarPlay flows, video review, and PR evidence.",
-  "bin": {
-    "fast-ios-device-test": "npm/install.js"
-  },
+  "version": "2.5.0",
+  "private": true,
+  "description": "Fast iOS UI-flow verification for AI coding agents: Simulator, physical-iPhone and CarPlay flows, video review, and PR evidence. Not published to npm: release.sh reads the version and the files list that ship to github.com/DungVC-Dev/fast-ios-device-test.",
   "files": [
-    "npm/",
     "install.sh",
     "bin/fast-ios-device-test",
     "scripts/fast_device_test.sh",
@@ -18,6 +15,7 @@
     "device-runner/",
     "amplitude-tracking-test/",
     "vendor/",
+    "examples/",
     ".agents/",
     ".antigravity-plugin/",
     ".claude-plugin/",
@@ -31,28 +29,5 @@
     "!**/.DS_Store",
     "!**/xcuserdata/**"
   ],
-  "os": [
-    "darwin"
-  ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/DungVC-Dev/fast-ios-device-test.git"
-  },
-  "homepage": "https://github.com/DungVC-Dev/fast-ios-device-test",
-  "author": "DungVC",
-  "keywords": [
-    "claude-code",
-    "claude-skill",
-    "codex-plugin",
-    "antigravity-plugin",
-    "gemini-cli-extension",
-    "ios",
-    "xcode",
-    "simulator",
-    "xctest",
-    "ui-test"
-  ],
-  "scripts": {
-    "release": "bash release.sh"
-  }
+  "homepage": "https://github.com/DungVC-Dev/fast-ios-device-test"
 }

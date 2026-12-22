@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "smoke-safari-open-url",
+  "app": {"bundle_id": "com.apple.mobilesafari", "prebuilt": true, "simulator": "fast-ios-device-test smoke"},
+  "setup": {"relaunch": true},
+  "actions": [
+    {"type": "open_url", "url": "https://example.com"},
+    {"type": "tap_label", "label": "Close", "optional": true, "timeout": 4},
+    {"type": "assert_value", "label": "Address", "element_type": "TextField", "attribute": "value", "contains": "example.com", "timeout": 30},
+    {"type": "screenshot", "name": "01-example-domain.png"}
+  ]
+}

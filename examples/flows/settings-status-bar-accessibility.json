@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "smoke-settings-status-bar-accessibility",
+  "app": {"bundle_id": "com.apple.Preferences", "prebuilt": true, "simulator": "fast-ios-device-test smoke"},
+  "setup": {"relaunch": true},
+  "actions": [
+    {"type": "wait", "label": "General", "timeout": 15},
+    {"type": "status_bar", "preset": "clean"},
+    {"type": "screenshot", "name": "01-clean-status-bar.png"},
+    {"type": "set_appearance", "appearance": "dark"},
+    {"type": "set_content_size", "size": "ax-l"},
+    {"type": "increase_contrast", "on": true},
+    {"type": "pause", "seconds": 2},
+    {"type": "wait", "label": "General", "timeout": 10},
+    {"type": "screenshot", "name": "02-dark-large-text-contrast.png"}
+  ]
+}

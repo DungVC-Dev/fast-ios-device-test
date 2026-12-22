@@ -2,9 +2,10 @@
 # One-shot setup. Default: copy this folder to ~/.local/share and wire the skill,
 # the slash commands and the launchers into Claude Code + PATH.
 # `install.sh --link`  links this folder in place instead of copying (for editing).
-# Every launcher is a link to one program, bin/fast-ios-device-test. The npm package and the
-# release zip ship it prebuilt; a git clone builds it with cargo (native/) when it is missing or
-# older than native/'s sources.
+# Every launcher is a link to one program, bin/fast-ios-device-test. The public repository
+# (github.com/DungVC-Dev/fast-ios-device-test) and its release zip ship it prebuilt; a source clone
+# builds it with cargo (native/) when it is missing or older than native/'s sources. A copy leaves
+# .git behind, so the copy updates from release zips (fast-ios-device-test update, auto-update).
 # `--install-tools` installs the pinned AXe + baguette; per-tool install/update flags are also
 # available. A plain install enables the daily launchd updater unless FAST_IOS_NO_AUTO_UPDATE=1;
 # `--link` leaves it off. `--uninstall` removes what install.sh put in place.
@@ -114,7 +115,7 @@ plugin_has_skill() {
 }
 
 # Builds bin/fast-ios-device-test from native/ when it is missing or older than its sources (a git
-# clone); a package without native/ (npm, the release zip) ships it prebuilt.
+# source clone); a package without native/ (the public repository, the release zip) ships it prebuilt.
 ensure_binary() {
     local root="$1" binary="$1/bin/$PROGRAM" stale="" target
     if [[ -f "$root/native/Cargo.toml" ]]; then
@@ -127,7 +128,7 @@ ensure_binary() {
         if [[ -n "$stale" ]]; then
             if ! command -v cargo >/dev/null 2>&1; then
                 echo "error: $binary is $stale and cargo is not installed."
-                echo "  Install Rust (https://rustup.rs) and rerun, or install the prebuilt package: npx $PROGRAM"
+                echo "  Install Rust (https://rustup.rs) and rerun, or install the prebuilt release: git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh"
                 exit 1
             fi
             echo "build: $binary ($stale): cargo build --release"
@@ -138,7 +139,7 @@ ensure_binary() {
         fi
     fi
     if [[ ! -x "$binary" ]]; then
-        echo "error: $binary is missing; reinstall with: npx $PROGRAM"
+        echo "error: $binary is missing; reinstall: git clone https://github.com/DungVC-Dev/fast-ios-device-test && fast-ios-device-test/install.sh"
         exit 1
     fi
 }
@@ -206,7 +207,7 @@ if [[ "$MODE" == "uninstall" ]]; then
         fi
     done
     echo "uninstalled. Caches, screen maps and build output under each project's build/ were kept;"
-    echo "delete them first with: npx fast-ios-device-test clean [--project <root>] --maps --yes"
+    echo "delete them first with: fastUIClean [--project <root>] --maps --yes"
     echo "A clone used with --link stays where it is."
     # Last: this script may itself live in the copied tool.
     if [[ -d "$INSTALL_DIR" && -f "$INSTALL_DIR/install.sh" ]]; then
@@ -232,7 +233,7 @@ if [[ "$MODE" == "check" ]]; then
     if [[ -x "$BINARY" ]]; then
         echo "program=$BINARY"
     else
-        echo "program=missing ($BINARY; ./install.sh builds it with cargo, npx $PROGRAM ships it)"
+        echo "program=missing ($BINARY; ./install.sh builds it with cargo in a source clone; the public repository and its release zip ship it)"
         missing+=("$PROGRAM program")
     fi
     for entry in "axe:$AXE_HOME/axe" "baguette:$BAGUETTE_HOME/baguette"; do
@@ -254,7 +255,7 @@ if [[ "$MODE" == "check" ]]; then
             echo "$name=local $installed ($binary)"
         fi
     done
-    # The version the launchers run (a --link clone or the copy), and the latest on npm.
+    # The version the launchers run (a --link clone or the copy), and the latest GitHub release.
     installed_root=""
     [[ -e "$BIN_DIR/fastSimulatorTest" ]] && installed_root="$(cd "$(dirname "$(link_target "$BIN_DIR/fastSimulatorTest")")/.." 2>/dev/null && pwd -P || true)"
     if [[ -x "$BINARY" ]]; then
@@ -329,8 +330,9 @@ if [[ "$MODE" == "copy" ]]; then
         ensure_binary "$SOURCE"
         rm -rf "$INSTALL_DIR"
         mkdir -p "$(dirname "$INSTALL_DIR")"
-        # Cargo's build folder is large and only the clone needs it.
-        rsync -a --exclude '/native/target/' "$SOURCE/" "$INSTALL_DIR/"
+        # Cargo's build folder is large and only the clone needs it; without .git the copy updates
+        # from release zips, never by git.
+        rsync -a --exclude '/native/target/' --exclude '/.git/' "$SOURCE/" "$INSTALL_DIR/"
         echo "copy: $SOURCE -> $INSTALL_DIR"
     fi
     HERE="$INSTALL_DIR"

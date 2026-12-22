@@ -56,7 +56,9 @@ the full multi-line report.
   (`option`, a selector or the `index`-th wheel), `tap_alert`, `assert_value`, `assert_count`,
   `set_appearance`, `set_location`, `set_permission` (`reset` only), clipboard. Earlier names
   `rotate_gesture` and `set_orientation` still run. Simulator-only: `motion`, `shake`,
-  `push_notification`, `status_bar`, permission `grant`/`revoke`.
+  `push` / `push_notification`, `status_bar`, `set_content_size` (use `setup.content_size`),
+  `increase_contrast`, `add_media`, a location `scenario`, permission `grant`/`revoke`; the new
+  ones are refused before the runner is reached, with the reason.
 - iPhone-only, for device conditions and long waits: `network_condition`, `low_power` (see
   "Device conditions" below) and `wait_change` (a selector; waits up to `timeout` seconds, minutes
   are fine, until the first matching node shows another label or value or is gone, and returns
@@ -87,6 +89,10 @@ Checked on an iPhone 15 Plus with iOS 26.6.1 (AssistiveTouch on):
   panned); zoom in did. Check it on a phone without AssistiveTouch before relying on it.
 - **`set_location`** also moves the automatic time zone, and `clear: true` does not move it
   back: toggle Settings › General › Date & Time › Set Automatically afterwards.
+- **A `set_location` `route`** runs on the iPhone only with `"wait": true`: the engine turns it
+  into one `set_location` and one `pause` per second of the route (at most 120 points, spaced
+  evenly), so the flow waits until the last point. Each point costs a runner round trip, so the
+  walk takes a little longer than the route's length at `speed_kmh`. Not yet checked on hardware.
 - **`dismiss_keyboard`** cannot close the keyboard of an empty search field (iOS disables its
   Search key); pass `button`.
 - `type_text` with a selector taps the field near its trailing edge but left of any small
