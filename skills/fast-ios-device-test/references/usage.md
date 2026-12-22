@@ -216,8 +216,16 @@ Supported actions:
 - Simulator only: `shake` (the Simulator's Shake). XCUITest has no shake on an iPhone.
 - `swipe`: gesture from `from` to `to` coordinates, or `direction`
   (`up`/`down`/`left`/`right`, the way the finger moves: `up` scrolls content down).
-- `scroll_to`: swipe in `direction` (default `up`) until the selector is on screen,
-  at most `max_swipes` (default 6) times; fails with the visible labels otherwise.
+- `scroll_to`: swipe in `direction` (default `up`) until the selector is on screen and not under the
+  keyboard, at most `max_swipes` (default 6) times; fails with the visible labels otherwise. On the
+  Simulator a swipe is up to four short drags, so that no row is run past unread.
+  With the keyboard up, `scroll_to` and `swipe` with a `direction` stay above it;
+  on the Simulator use `dismiss_keyboard` first when you can, because it does not list every row then.
+- `tap_label` and `tap_first` tap only what is on screen; for a row further down the FAIL line says
+  `it is off the screen … scroll_to it first`.
+- `set_picker` `option` on the Simulator may be part of the row's text (`June` for `June 2026`), never
+  part of a number (`5` is not `15`). Between two numbers it turns the short way; allow more rows with
+  `max_steps` (default 15) for a text far down the wheel.
 - `tap_first`: filter nodes, sort by frame keys, and tap the first match.
 - `tap_nearest`: tap a target closest to one unambiguous anchor, e.g. the ⓘ of one
   Wi-Fi row: `{"type": "tap_nearest", "target": {"label": "More Info"},

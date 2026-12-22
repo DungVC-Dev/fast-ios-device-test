@@ -19,6 +19,13 @@ enum Gestures {
         default: return nil
         }
     }
+
+    // The screen above the keyboard: a finger that starts on the keys scrolls nothing. A keyboard
+    // below the screen (a hardware one is attached) takes nothing away.
+    static func openArea(screen: CGRect, keyboard: CGRect?) -> CGRect {
+        guard let keyboard, keyboard.minY > screen.minY + screen.height * 0.2, keyboard.minY < screen.maxY else { return screen }
+        return CGRect(x: screen.minX, y: screen.minY, width: screen.width, height: keyboard.minY - screen.minY)
+    }
 }
 
 // Two fingers dragging side by side (tilts an Apple Maps map): XCUITest's public API has no such

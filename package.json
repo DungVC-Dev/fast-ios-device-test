@@ -1,6 +1,6 @@
 {
   "name": "fast-ios-device-test",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "private": true,
   "description": "Fast iOS UI-flow verification for AI coding agents: Simulator, physical-iPhone and CarPlay flows, video review, and PR evidence. Not published to npm: release.sh reads the version and the files list that ship to github.com/DungVC-Dev/fast-ios-device-test.",
   "files": [

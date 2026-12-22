@@ -50,6 +50,8 @@ final class FlowRunner: XCTestCase {
     private var dismissed: [[String: String]] = []
     private var lastLabels: [String] = []
     private var screenBounds = CGRect.infinite
+    // The part of the screen the keyboard leaves free, as of the last snapshot.
+    private var openArea = CGRect.infinite
     private var inlineScreenshots = false
     private var screenshots: [[String: String]] = []
     // What the request saw and did, for the screen map (Trail.swift), and the bundle id of
@@ -404,11 +406,14 @@ private extension FlowRunner {
             var previous = ""
             while true {
                 let nodes = snapshotNodes()
-                if nodes.contains(where: { matches($0, action) }) { break }
+                let found = nodes.filter { matches($0, action) }
+                if found.contains(where: { openArea.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }) { break }
                 // Two swipes that moved nothing: the list's end (or a screen that does not scroll).
                 let signature = nodes.map { "\($0.label)/\($0.type)/\(Int($0.frame.minX)),\(Int($0.frame.minY))" }.joined(separator: "|")
                 still = signature == previous ? still + 1 : 0
                 previous = signature
+                // The last rows of a list that does not make room for the keyboard.
+                if still >= 2, !found.isEmpty { break }
                 guard swipes < limit, still < 2 else {
                     let end = still >= 2 ? "; the screen stopped moving (end of the list)" : ""
                     throw Failure(message: "'\(action["label"] ?? action["label_contains"] ?? "selector")' not found after \(swipes) swipes\(end); visible labels: \(lastLabels)")
@@ -807,8 +812,13 @@ private extension FlowRunner {
             point(fromX, fromY).press(forDuration: 0.05, thenDragTo: point(toX, toY))
             return
         }
-        if area == nil && screenBounds.isInfinite { _ = snapshotNodes() }
-        let bounds = area ?? screenBounds
+        if area == nil && (screenBounds.isInfinite || action["type"] != nil) { _ = snapshotNodes() }
+        var bounds = area ?? openArea
+        // In the small space above the keyboard the finger goes down from its middle: higher up is
+        // the field being typed in, not the list.
+        if area == nil, openArea.height < screenBounds.height, action["direction"] as? String == "down" {
+            bounds = bounds.offsetBy(dx: 0, dy: bounds.height * 0.15)
+        }
         let x = Double(bounds.midX), y = Double(bounds.midY)
         let top = Double(bounds.minY + bounds.height * 0.3), bottom = Double(bounds.minY + bounds.height * 0.7)
         let left = Double(bounds.minX + bounds.width * 0.2), right = Double(bounds.minX + bounds.width * 0.8)
@@ -1058,10 +1068,12 @@ private extension FlowRunner {
         screenBounds = root.frame
         var nodes: [Node] = []
         var bars: [(frame: CGRect, title: String)] = []
+        var keyboard: CGRect?
         func walk(_ element: XCUIElementSnapshot, cell: CGRect?) {
             if element.elementType == .navigationBar {
                 bars.append((element.frame, element.identifier.isEmpty ? element.label : element.identifier))
             }
+            if element.elementType == .keyboard { keyboard = element.frame }
             let value = element.value.map { ($0 as? String) ?? String(describing: $0) } ?? ""
             nodes.append(Node(label: element.label, type: typeName(element.elementType), frame: element.frame,
                               cell: cell, identifier: element.identifier, value: value, enabled: element.isEnabled,
@@ -1070,6 +1082,7 @@ private extension FlowRunner {
             element.children.forEach { walk($0, cell: childCell) }
         }
         walk(root, cell: nil)
+        openArea = Gestures.openArea(screen: screenBounds, keyboard: keyboard)
         lastLabels = visibleLabels(nodes)
         let title = Trail.title(bars.filter { screenBounds.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }.map(\.title))
         trail.read(app: currentBundleID, title: title,

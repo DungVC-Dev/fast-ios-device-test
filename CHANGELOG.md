@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.5.1 — 2026-12-22
+
+- **Simulator: `scroll_to` no longer stops at a row that is below the screen**, and `tap_label` /
+  `tap_first` no longer tap one. A page drawn whole (a SwiftUI `ScrollView` with a `VStack`) has all
+  its rows in the tree, so `scroll_to` passed without a swipe and the next tap hit another row at the
+  screen's edge.
+- **Simulator: `scroll_to` no longer runs past the row it looks for.** One swipe moved a list by almost
+  three screens, and rows in between were never read. It now drags less than a screen at a time and
+  returns once the list rests; a `max_swipes` of 6 still reaches as far as before.
+- **Simulator: `set_picker` stops at the right number.** `"option": "5"` was taken as found on the
+  row `15` or `25`. Between two numbers the wheel now turns the short way, several rows at a time.
+- **`scroll_to` and `swipe` work with the keyboard up**, on the Simulator and on an iPhone. The finger
+  started on the keys, nothing moved and the step said "end of the list". On the Simulator the rows that then scroll in
+  are not all in the accessibility tree, so `dismiss_keyboard` first is still the sure way there; the
+  FAIL line says so.
+
 ## 2.5.0 — 2026-12-22
 
 - **More device commands in Simulator flows.** `set_location` takes a `route`
